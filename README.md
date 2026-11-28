@@ -327,3 +327,7 @@ Comportamento observado no firmware **3.5.0** (MINI/MINIR2), que explica as deci
 - O **MINIR4 / MINIR4M** não consta na lista oficial de aparelhos com modo DIY.
 - Validado com aparelhos reais: MINI/MINIR2 com firmware 3.5.0. MINIR3 e outros firmwares foram validados apenas com simuladores.
 - A integração do Home Assistant foi validada com testes automatizados e leitura do aparelho real, mas ainda não instalada numa instância do Home Assistant.
+
+## Licença
+
+[MIT](LICENSE).
