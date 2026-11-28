@@ -420,3 +420,6 @@ textarea.entrada { resize: vertical; min-height: 74px; }
 .trilha.mini svg, .trilha.mini .vazio { inset: 0 0 0 28px; width: calc(100% - 28px); }
 .trilha.mini .vazio { font-size: 8.5px; }
 .rack { align-items: start; }
+
+/* ícone do projeto no topo */
+.marca-icone { width: 42px; height: 42px; flex: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }

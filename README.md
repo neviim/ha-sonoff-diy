@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/marca/icone.png" alt="Sonoff DIY (local)" width="160"></p>
+
 # Sonoff DIY local
 
 Ferramentas para colocar Sonoff **MINI / MINIR2 / MINIR3** no **modo DIY** oficial da SONOFF e controlá-los pela rede local, **sem eWeLink e sem nuvem**:
@@ -6,7 +8,7 @@ Ferramentas para colocar Sonoff **MINI / MINIR2 / MINIR3** no **modo DIY** ofici
 - **`frontend/`**: **Sonoff DIY Studio**, interface web local para configurar e gerenciar os Sonoff pelo navegador, com banco SQLite. Veja [`frontend/README.md`](frontend/README.md).
 - **`custom_components/sonoff_diy/`**: integração personalizada **Sonoff DIY (local)** para o **Home Assistant**, instalável pelo **HACS**.
 
-> Última atualização desta documentação: 28/11/2026. Versão do script: 1.0. Versão da integração: 1.0.1.
+> Última atualização desta documentação: 28/11/2026. Versão do script: 1.0. Versão da integração: 1.0.2.
 
 ## Instalar no Home Assistant pelo HACS
 

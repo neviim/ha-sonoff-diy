@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 24 464 464">
+  <!-- Sonoff DIY (local): módulo de rack com botão de energia aceso, sinal Wi-Fi local, LED e trilha on/off -->
+  <defs>
+    <linearGradient id="corpo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c3440"/><stop offset="1" stop-color="#11151b"/>
+    </linearGradient>
+    <linearGradient id="borda" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a5566"/><stop offset="1" stop-color="#151a21"/>
+    </linearGradient>
+    <radialGradient id="botao" cx=".42" cy=".35" r=".75">
+      <stop offset="0" stop-color="#2b323d"/><stop offset=".7" stop-color="#151a21"/><stop offset="1" stop-color="#0b0e12"/>
+    </radialGradient>
+    <linearGradient id="lcd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#03080a"/><stop offset="1" stop-color="#071216"/>
+    </linearGradient>
+    <filter id="brilho" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="brilhoForte" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- corpo do módulo -->
+  <rect x="28" y="28" width="456" height="456" rx="108" fill="url(#corpo)" stroke="url(#borda)" stroke-width="6"/>
+  <rect x="44" y="44" width="424" height="424" rx="94" fill="none" stroke="#ffffff" stroke-opacity=".05" stroke-width="2"/>
+
+  <!-- parafusos de rack -->
+  <g fill="#0a0d11" stroke="#3b4452" stroke-width="2">
+    <circle cx="92" cy="92" r="9"/><circle cx="420" cy="92" r="9"/><circle cx="92" cy="420" r="9"/><circle cx="420" cy="420" r="9"/>
+  </g>
+  <g stroke="#566173" stroke-width="2.4" stroke-linecap="round">
+    <path d="M87 92h10M420 87v10M87 420h10M415 420h10"/>
+  </g>
+
+  <!-- sinal Wi-Fi local (canto superior esquerdo) -->
+  <g fill="none" stroke="#38d6ff" stroke-linecap="round" stroke-width="11" opacity=".9" filter="url(#brilho)">
+    <path d="M112 162a56 56 0 0 1 56-56"/>
+    <path d="M134 162a34 34 0 0 1 34-34"/>
+  </g>
+  <circle cx="168" cy="162" r="9" fill="#38d6ff" filter="url(#brilho)"/>
+
+  <!-- LED verde (aparelho online) -->
+  <circle cx="392" cy="128" r="17" fill="#45f59a" filter="url(#brilhoForte)"/>
+  <circle cx="387" cy="122" r="5" fill="#e9fff3" opacity=".8"/>
+
+  <!-- botão de energia aceso -->
+  <circle cx="256" cy="248" r="112" fill="#0b0e12"/>
+  <circle cx="256" cy="248" r="100" fill="url(#botao)"/>
+  <circle cx="256" cy="248" r="106" fill="none" stroke="#38d6ff" stroke-width="7" filter="url(#brilhoForte)"/>
+  <g fill="none" stroke="#38d6ff" stroke-width="22" stroke-linecap="round" filter="url(#brilho)">
+    <path d="M256 186v58"/>
+    <path d="M222 205a54 54 0 1 0 68 0"/>
+  </g>
+
+  <!-- trilha on/off (sinal digital do relé) -->
+  <rect x="124" y="374" width="264" height="56" rx="14" fill="url(#lcd)" stroke="#0f1d22" stroke-width="3"/>
+  <path d="M140 416H186V388H240V416H282V388H336V416H372" fill="none" stroke="#45f59a" stroke-width="8"
+        stroke-linejoin="round" stroke-linecap="round" filter="url(#brilho)"/>
+</svg>
