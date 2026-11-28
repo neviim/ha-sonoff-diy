@@ -43,7 +43,7 @@ Uma subpasta (por exemplo `projeto/ha-sonoff-diy/custom_components/`) **não fun
 - Repositório **público** (o HACS não instala repositórios privados).
 - Preencha a **descrição** e os **tópicos** do repositório (ex.: `home-assistant`, `hacs`, `sonoff`, `hacs-integration`) e deixe **Issues** ativado: a validação do HACS confere esses itens.
 - Crie uma **release** (ex.: `v1.0.0`, igual ao `version` do `manifest.json`). O HACS mostra as versões pelas releases e avisa quando há atualização. A cada versão nova, aumente o `version` e crie outra release.
-- O fluxo `.github/workflows/validar.yml` roda a validação oficial do HACS e o `hassfest` a cada envio. A verificação de marca (`brands`) está desligada no fluxo: ela vem do tempo em que o ícone precisava estar no repositório `home-assistant/brands`, e hoje o ícone fica na própria integração (`brand/`).
+- O fluxo `.github/workflows/validar.yml` roda a validação oficial do HACS e o `hassfest` a cada envio. A validação inclui a verificação de marca (`brands`), que aceita o ícone da própria integração (`custom_components/sonoff_diy/brand/`): todos os 10 itens do HACS passam.
 
 ## Instalação manual
 
