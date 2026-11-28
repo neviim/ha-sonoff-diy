@@ -49,6 +49,12 @@ Uma subpasta (por exemplo `projeto/ha-sonoff-diy/custom_components/`) **não fun
 
 Copie `custom_components/sonoff_diy/` para `/config/custom_components/sonoff_diy/` no Home Assistant e reinicie.
 
+## Ícone
+
+O ícone fica em `custom_components/sonoff_diy/brand/` (`icon.png` 256×256 e `icon@2x.png` 512×512, PNG com fundo transparente). As versões recentes do Home Assistant leem essa pasta direto da integração; o suporte foi confirmado no 2026.10. Em versões antigas aparece o ícone genérico. O desenho original está em `docs/marca/icone.svg`.
+
+O desenho mostra um módulo de rack com o botão de energia aceso, o sinal Wi-Fi local, o LED de online e a trilha on/off do relé, os mesmos elementos do Sonoff DIY Studio.
+
 ## Configuração
 
 - **Automática:** em **Configurações → Dispositivos e serviços**, o Sonoff aparece como "Descoberto". Clique em **Configurar**.

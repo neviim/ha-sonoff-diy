@@ -122,3 +122,28 @@ def test_exemplo_de_env_sem_segredo():
     real = sonoff.carregar_env(RAIZ / ".env") or {}
     vazados = [chave for chave, valor in real.items() if valor and len(valor) > 3 and valor in texto]
     assert not vazados, "o .env.exemplo não pode conter valores do .env real"   # mostra só as chaves
+
+
+# ------------------------------------------------------------------ ícone (marca)
+
+def _png(caminho):
+    """(largura, altura, tipo de cor) lidos do cabeçalho PNG."""
+    import struct
+    dados = caminho.read_bytes()[:33]
+    assert dados[:8] == b"\x89PNG\r\n\x1a\n", f"{caminho.name} não é PNG"
+    largura, altura = struct.unpack(">II", dados[16:24])
+    return largura, altura, dados[25]
+
+
+@pytest.mark.parametrize("nome,tamanho", [("icon.png", 256), ("icon@2x.png", 512)])
+def test_icone_da_integracao(nome, tamanho):
+    """O Home Assistant lê custom_components/<domínio>/brand/: PNG quadrado com transparência (RGBA)."""
+    largura, altura, cor = _png(INTEGRACAO / "brand" / nome)
+    assert (largura, altura) == (tamanho, tamanho)
+    assert cor == 6, "precisa de canal alfa (fundo transparente)"
+
+
+def test_icone_no_projeto():
+    assert (RAIZ / "docs" / "marca" / "icone.svg").is_file()
+    assert _png(RAIZ / "docs" / "marca" / "icone.png")[:2] == (512, 512)
+    assert (RAIZ / "frontend" / "static" / "img" / "icone.svg").read_bytes() == (RAIZ / "docs" / "marca" / "icone.svg").read_bytes()
