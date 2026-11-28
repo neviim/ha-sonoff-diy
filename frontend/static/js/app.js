@@ -5,12 +5,14 @@ import { paginaPainel } from "./paginas/painel.js";
 import { paginaDispositivo } from "./paginas/dispositivo.js";
 import { paginaConfigurar } from "./paginas/configurar.js";
 import { paginaAtividade } from "./paginas/atividade.js";
+import { paginaHomeAssistant } from "./paginas/homeassistant.js";
 
 const rotas = [
   [/^#?\/?$/, "painel", paginaPainel],
   [/^#\/dispositivo\/([0-9a-f]{10})$/i, "painel", paginaDispositivo],
   [/^#\/configurar(?:\/([0-9a-f]{10}))?$/i, "configurar", paginaConfigurar],
   [/^#\/atividade$/, "atividade", paginaAtividade],
+  [/^#\/home-assistant$/, "home-assistant", paginaHomeAssistant],
 ];
 
 let limparPagina = null;

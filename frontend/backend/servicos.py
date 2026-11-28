@@ -19,6 +19,7 @@ if str(RAIZ_PROJETO) not in sys.path:
 import sonoff  # noqa: E402
 
 from . import firmware  # noqa: E402
+from .homeassistant import ConfigHA, ErroHA  # noqa: E402
 from .db import Banco  # noqa: E402
 
 RE_ID = re.compile(r"^[0-9a-f]{10}$")
@@ -73,6 +74,7 @@ class Servicos:
         sonoff.ARQUIVO_DADOS = pasta / "sonoff_mini_dispositivos.json"
         sonoff.ARQUIVO_PAGINA_AP = pasta / "sonoff_ap_pagina.html"
         self.banco = Banco(config.banco)
+        self.ha = ConfigHA(pasta / "home_assistant.json")    # endereço e token do Home Assistant (600)
         self.ocupado_wifi = threading.Event()     # ligado enquanto uma configuração mexe no Wi-Fi
         self._monitor: threading.Thread | None = None
         self._parar = threading.Event()
@@ -290,6 +292,62 @@ class Servicos:
 
     def parar(self) -> None:
         self._parar.set()
+
+    # ------------------------------------------------------------ Home Assistant
+    def _cliente_ha(self):
+        try:
+            return self.ha.cliente()
+        except ErroHA as e:
+            raise ErroServico(str(e)) from None
+
+    def ha_estado(self) -> dict:
+        return self.ha.publico()
+
+    def ha_salvar(self, url: str, token: str | None) -> dict:
+        try:
+            self.ha.salvar(url, token)
+        except ErroHA as e:
+            raise ErroServico(str(e)) from None
+        self.banco.evento("home_assistant", "conexão com o Home Assistant configurada")
+        return self.ha_testar()
+
+    def ha_apagar(self) -> dict:
+        self.ha.apagar()
+        self.banco.evento("home_assistant", "conexão com o Home Assistant removida")
+        return self.ha.publico()
+
+    def ha_testar(self) -> dict:
+        saida = self.ha.publico()
+        try:
+            saida.update(self._cliente_ha().testar())
+        except ErroHA as e:
+            saida.update(conectado=False, erro=str(e))
+        return saida
+
+    def ha_adicionar(self, ids: list[str] | None = None) -> dict:
+        cliente = self._cliente_ha()
+        lista = self.banco.listar()
+        if ids:
+            pedidos = {str(i).lower() for i in ids}
+            desconhecidos = pedidos - {d["id"] for d in lista}
+            if desconhecidos:
+                raise ErroServico(f"aparelho não cadastrado: {', '.join(sorted(desconhecidos))}", 404)
+            lista = [d for d in lista if d["id"] in pedidos]
+        resultados = []
+        for d in lista:
+            if not d.get("ip"):
+                r = {"situacao": "erro", "mensagem": "o Studio não sabe o IP deste aparelho (use Ler agora)"}
+            else:
+                try:
+                    r = cliente.adicionar(d["ip"], d.get("porta") or sonoff.PORTA_DIY, d["id"])
+                except ErroHA as e:
+                    raise ErroServico(str(e), 502) from None
+            r["id"] = d["id"]
+            r["nome"] = d.get("apelido") or f"Sonoff {d['id']}"
+            if r["situacao"] == "adicionado":
+                self.banco.evento("home_assistant", "adicionado ao Home Assistant", d["id"])
+            resultados.append(r)
+        return {"resultados": resultados}
 
     # ------------------------------------------------------------ estado geral
     def estado(self) -> dict:
