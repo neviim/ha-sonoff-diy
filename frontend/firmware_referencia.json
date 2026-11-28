@@ -1,0 +1,14 @@
+{
+  "data_base": "28/11/2026",
+  "fonte": "Versão vista em um aparelho cadastrado e relatos do fórum eWeLink. A SONOFF não publica lista oficial de versões; edite este arquivo quando souber de uma versão mais nova.",
+  "modelos": {
+    "MINI / MINIR2 (diy_plug)": {
+      "referencia": "3.8.0",
+      "observacao": "3.8.0 vista em aparelho real em 28/11/2026"
+    },
+    "MINIR3 (protocolo multicanal)": {
+      "referencia": null,
+      "observacao": "sem referência ainda"
+    }
+  }
+}

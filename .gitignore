@@ -1,0 +1,58 @@
+# ============================================================
+# Segredos: NUNCA versionar
+# ============================================================
+.env
+.env.*
+!.env.exemplo
+*.pem
+*.key
+secrets.yaml
+.claude/settings.local.json
+
+# ============================================================
+# Dados locais e arquivos gerados (contêm IPs, MACs, nome da rede e IDs dos seus aparelhos)
+# ============================================================
+# script sonoff.py: data/sonoff_mini_dispositivos.json, data/sonoff_ap_pagina.html
+data/
+# Sonoff DIY Studio: banco SQLite, PID, log e arquivos de configuração
+frontend/data/
+# inventário pessoal (gerado e atualizado pelo script e pelo Studio)
+mysonoff.md
+# anotações pessoais do projeto
+plan/
+# nomes antigos (antes da pasta data/), por segurança
+sonoff_mini_dispositivos.json
+sonoff_ap_pagina.html
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+*.pid
+
+# ============================================================
+# Python
+# ============================================================
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+venv/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# ============================================================
+# Sistema e editores
+# ============================================================
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~

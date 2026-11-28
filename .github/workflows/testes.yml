@@ -1,0 +1,28 @@
+name: Testes
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  script-e-frontend:
+    name: Script e Studio
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - run: python -m pytest -q
+
+  home-assistant:
+    name: Integração do Home Assistant
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv venv --python 3.14 .venv-ha
+      - run: uv pip install --python .venv-ha/bin/python -r requirements-ha-test.txt
+      - run: .venv-ha/bin/python -m pytest -c tests_ha/pytest.ini --rootdir . tests_ha -q

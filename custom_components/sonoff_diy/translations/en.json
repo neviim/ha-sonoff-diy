@@ -1,0 +1,44 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Sonoff DIY",
+        "description": "Enter the IP address of a Sonoff in DIY mode. The device ID (10 characters, e.g. 1000a1b2c3) is required by firmware 3.7.6 and later.",
+        "data": {
+          "host": "IP address",
+          "port": "Port",
+          "device_id": "Device ID"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Sonoff DIY discovered",
+        "description": "Add Sonoff {device_id} at {host}?"
+      }
+    },
+    "error": {
+      "cannot_connect": "No response from the device. Check the IP address and that it is on the same network.",
+      "device_id_required": "The device answered but requires its ID. Fill in the Device ID field.",
+      "ewelink_mode": "The device is in eWeLink mode (encrypted), not DIY mode.",
+      "not_sonoff": "The address answered, but not like a Sonoff in DIY mode."
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "cannot_connect": "No response from the device.",
+      "ewelink_mode": "The device is in eWeLink mode (encrypted), not DIY mode.",
+      "not_sonoff": "Not a Sonoff in DIY mode."
+    }
+  },
+  "entity": {
+    "select": {
+      "startup": {
+        "name": "Power-on state",
+        "state": {
+          "on": "On",
+          "off": "Off",
+          "stay": "Last state"
+        }
+      }
+    }
+  }
+}

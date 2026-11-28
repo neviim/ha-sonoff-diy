@@ -1,0 +1,17 @@
+{
+  "domain": "sonoff_diy",
+  "name": "Sonoff DIY (local)",
+  "codeowners": [
+    "@neviim"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/neviim/ha-sonoff-diy",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/neviim/ha-sonoff-diy/issues",
+  "requirements": [],
+  "version": "1.0.0",
+  "zeroconf": [
+    "_ewelink._tcp.local."
+  ]
+}
