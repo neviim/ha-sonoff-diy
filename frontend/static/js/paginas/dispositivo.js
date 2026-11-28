@@ -4,7 +4,7 @@ import { $, INICIAL, acao, botaoEnergia, confirmar, copiar, esc, icone, led, mod
   qualidade, quando, relativo, rotativa, seloFirmware, toast, vu } from "../ui.js";
 
 const COR_EVENTO = { online: "verde", offline: "vermelho", configuracao: "ciano", cadastro: "ciano",
-  edicao: "ambar", wifi: "ambar", firmware: "ciano", remocao: "vermelho", info: "", busca: "" };
+  edicao: "ambar", wifi: "ambar", firmware: "ciano", home_assistant: "verde", remocao: "vermelho", info: "", busca: "" };
 
 function lcd(d) {
   const linhas = [
@@ -178,6 +178,7 @@ export async function paginaDispositivo(alvo, id) {
             <section class="painel parafusos"><span class="p-inf"></span>
               <div class="bloco-titulo"><span class="rotulo">Manutenção</span></div>
               <div class="linha-acoes" style="margin-top:0">
+                <button class="btn" id="btn-ha">${icone.enviar} Adicionar ao Home Assistant</button>
                 <button class="btn" id="btn-wifi" ${d.online ? "" : "disabled"}>${icone.wifi} Trocar rede Wi-Fi</button>
                 <a class="btn" href="#/configurar/${esc(d.id)}">${icone.enviar} Reconfigurar pelo modo AP</a>
                 <button class="btn perigo" id="btn-remover">${icone.lixo} Remover do cadastro</button>
@@ -214,6 +215,13 @@ export async function paginaDispositivo(alvo, id) {
     };
     $("#btn-wifi").onclick = () => trocarWifi(d, carregar);
     $("#btn-fw").onclick = () => guiaFirmware(d);
+    $("#btn-ha").onclick = async (e) => {
+      const r = await acao(e.currentTarget, () => api.haAdicionar([id]));
+      if (!r) return;
+      const x = r.resultados[0];
+      toast(`${d.nome}: ${x.mensagem}`, { adicionado: "ok", ja_existe: "info", descoberto: "aviso" }[x.situacao] || "erro");
+      carregar();
+    };
     $("#btn-remover").onclick = async () => {
       if (await confirmar("Remover do cadastro?", `O Sonoff <b>${esc(d.nome)}</b> sai do banco local e do painel.
         O aparelho em si não é alterado e continua na rede; ele volta se for encontrado numa busca.`, "Remover", true)) {

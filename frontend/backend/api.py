@@ -114,6 +114,34 @@ def _wifi(app, corpo, devid):
     return app.servicos.trocar_rede(devid.lower(), corpo.get("ssid", ""), corpo.get("senha", ""))
 
 
+@rota("GET", "/api/home-assistant")
+def _ha_estado(app, corpo, **_):
+    return app.servicos.ha_estado()
+
+
+@rota("POST", "/api/home-assistant")
+def _ha_salvar(app, corpo, **_):
+    return app.servicos.ha_salvar(str(corpo.get("url") or ""), corpo.get("token"))
+
+
+@rota("DELETE", "/api/home-assistant")
+def _ha_apagar(app, corpo, **_):
+    return app.servicos.ha_apagar()
+
+
+@rota("POST", "/api/home-assistant/testar")
+def _ha_testar(app, corpo, **_):
+    return app.servicos.ha_testar()
+
+
+@rota("POST", "/api/home-assistant/adicionar")
+def _ha_adicionar(app, corpo, **_):
+    ids = corpo.get("ids")
+    if ids is not None and (not isinstance(ids, list) or not all(isinstance(i, str) for i in ids)):
+        raise ErroServico('envie {"ids": ["1000xxxxxx", ...]} ou {} para todos')
+    return app.servicos.ha_adicionar(ids)
+
+
 @rota("GET", "/api/eventos")
 def _eventos(app, corpo, **_):
     return {"eventos": app.servicos.banco.eventos(limite=60)}

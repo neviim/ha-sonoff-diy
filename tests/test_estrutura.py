@@ -84,7 +84,7 @@ def test_pagina_ap_cria_a_pasta_de_dados(isolado, monkeypatch):
 
 PROTEGIDOS = [".env", ".env.local", "mysonoff.md", "plan/notas.md", "data/sonoff_mini_dispositivos.json",
               "data/sonoff_ap_pagina.html", "frontend/data/sonoff.db", "frontend/data/studio.log",
-              "frontend/data/studio.pid", "frontend/data/sonoff_mini_dispositivos.json",
+              "frontend/data/studio.pid", "frontend/data/sonoff_mini_dispositivos.json", "frontend/data/home_assistant.json",
               "sonoff_mini_dispositivos.json", ".venv/bin/python", ".venv-ha/bin/python",
               "tests/__pycache__/x.pyc", ".claude/settings.local.json", ".DS_Store"]
 PUBLICOS = ["sonoff.py", "hacs.json", "README.md", ".env.exemplo", ".gitignore",

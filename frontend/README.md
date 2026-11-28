@@ -62,6 +62,7 @@ Não há nada para instalar: só biblioteca padrão do Python (3.9+). A interfac
 | **Aparelho** (`#/dispositivo/<ID>`) | Botão de energia grande, medidor VU e osciloscópio do sinal, chave rotativa "ao voltar a energia" (desligado / último estado / liga), display com os dados técnicos, comandos da API local prontos para copiar, edição do cadastro (apelido, local, MAC, IP reservado, observações), histórico de eventos, troca de rede Wi-Fi e remoção do cadastro |
 | **Configurar novo** (`#/configurar`) | Página própria da configuração: instruções do modo AP com o padrão do LED animado, ID do aparelho, rede de destino (do `.env` ou digitada) e o acompanhamento ao vivo das 8 etapas, com mostrador de progresso, cadeia de etapas e console |
 | **Firmware** (na página do aparelho) | Mostra a versão instalada e a de referência. Se houver versão mais nova, o aparelho ganha um selo âmbar no painel, na página e na barra superior. O botão **Como atualizar** abre o passo a passo |
+| **Home Assistant** (`#/home-assistant`) | Conexão com o seu Home Assistant (endereço + token de acesso de longa duração), teste da conexão e envio dos Sonoff cadastrados para a integração **Sonoff DIY (local)**: um por um ou **Adicionar todos**. Mostra quais já estão no Home Assistant. A página de cada aparelho também tem o botão **Adicionar ao Home Assistant** |
 | **Atividade** (`#/atividade`) | Eventos de todos os aparelhos e histórico das configurações feitas |
 
 ### Etapas da configuração
@@ -138,6 +139,9 @@ frontend/
 | `POST /api/configuracoes` | Inicia uma configuração: `{"id", "usar_env", "ssid", "senha", "espera"}` |
 | `GET /api/configuracoes[/<tarefa>]` | Histórico ou andamento de uma configuração |
 | `POST /api/configuracoes/<tarefa>/cancelar` | Cancela |
+| `GET` / `POST` / `DELETE /api/home-assistant` | Conexão com o Home Assistant: ver (sem o token), salvar `{"url", "token"}` e testar, remover |
+| `POST /api/home-assistant/testar` | Testa a conexão e lista os aparelhos já adicionados |
+| `POST /api/home-assistant/adicionar` | Adiciona à integração: `{"ids": [...]}` ou `{}` para todos |
 | `GET /api/eventos` | Eventos recentes |
 
 ## Segurança
@@ -147,6 +151,7 @@ frontend/
 - Comandos exigem **JSON** e **origem local**: um site aberto no navegador não consegue disparar ações.
 - Arquivos servidos só da pasta `static/`; tentativas de ler fora dela são recusadas.
 - Cabeçalhos `Content-Security-Policy`, `X-Frame-Options` e `X-Content-Type-Options`; tudo o que vem dos aparelhos é escapado antes de ir para a tela.
+- **Token do Home Assistant:** fica só em `data/home_assistant.json`, com permissão 600 e fora do git. Nunca volta para a tela nem para o banco ou o histórico (os testes verificam isso). É enviado apenas ao endereço do Home Assistant configurado. Com `http://`, ele trafega sem criptografia na rede local; se o seu Home Assistant tiver `https://`, prefira esse endereço.
 - A senha digitada na tela vai só para o aparelho, fica apenas na memória durante a configuração e é apagada do campo depois do envio.
 
 ## Testes
@@ -156,10 +161,11 @@ frontend/
 .venv/bin/python -m pytest frontend/tests     # só o frontend
 ```
 
-51 testes do frontend sobem o servidor de verdade numa porta livre e usam os mesmos Sonoff simulados dos testes do script. Eles cobrem:
+69 testes do frontend sobem o servidor de verdade numa porta livre e usam os mesmos Sonoff simulados dos testes do script. Eles cobrem:
 - **Configuração:** formato real, formulário, formato desconhecido, cancelamento, uma por vez, ID inválido.
 - **Wi-Fi do Mac:** troca e devolução (simuladas).
 - **Gerenciamento:** cadastro, comandos, edição, remoção, monitor (queda e volta), importação do `mysonoff.md`.
+- **Home Assistant:** conexão, token protegido, envio dos aparelhos e respostas do Home Assistant (já existe, descoberto, erro de rede, token recusado, integração ausente), com um Home Assistant simulado. A mesma lógica também é conferida contra a API REST de um Home Assistant real em `tests_ha/test_studio_api.py`.
 - **Firmware:** comparação de versões, referência por modelo e evento de mudança de versão.
 - **Segurança:** Host, origem, JSON obrigatório, arquivos fora da pasta, senha nunca gravada.
 

@@ -16,6 +16,7 @@ Ferramentas para colocar Sonoff **MINI / MINIR2 / MINIR3** no **modo DIY** ofici
 2. Repositório: `https://github.com/neviim/ha-sonoff-diy` · Tipo: **Integração** → **Adicionar**.
 3. Procure **Sonoff DIY (local)** no HACS → **Baixar** → **reinicie o Home Assistant**.
 4. Em **Configurações → Dispositivos e serviços**, os Sonoff em modo DIY aparecem como **Descobertos**. Também dá para adicionar pelo IP em **+ Adicionar integração → Sonoff DIY (local)**.
+5. Se você usa o **Sonoff DIY Studio**, a página **Home Assistant** dele envia todos os aparelhos cadastrados de uma vez (precisa do endereço do Home Assistant e de um token de acesso de longa duração).
 
 Requisitos: Home Assistant 2025.2 ou mais recente, na mesma rede (ou VLAN) dos Sonoff, e o Sonoff já em **modo DIY**. Para colocá-lo nesse modo, use o `sonoff.py` ou o Studio (abaixo). Detalhes da integração: [`docs/home-assistant.md`](docs/home-assistant.md).
 
@@ -232,7 +233,7 @@ scripts/testar.sh rapido     # só script + Studio
 .venv/bin/python -m pytest
 ```
 
-Roda **171 testes** (~65 s): 120 do script e da estrutura do repositório, em `tests/`, e 51 do frontend, em `frontend/tests/` (detalhes em [`frontend/README.md`](frontend/README.md#testes)). Os de `tests/`:
+Roda **192 testes** (~80 s): 123 do script e da estrutura do repositório, em `tests/`, e 69 do frontend, em `frontend/tests/` (detalhes em [`frontend/README.md`](frontend/README.md#testes)). Os de `tests/`:
 
 | Arquivo | Cobre |
 |---|---|
@@ -258,7 +259,7 @@ uv pip install --python .venv-ha/bin/python -r requirements-ha-test.txt
 .venv-ha/bin/python -m pytest -c tests_ha/pytest.ini --rootdir . tests_ha
 ```
 
-11 testes com um Home Assistant real em memória: configuração manual, descoberta, troca de IP, controle do MINIR2 e do MINIR3, aparelho fora do ar.
+14 testes com um Home Assistant real em memória: configuração manual, descoberta, troca de IP, controle do MINIR2 e do MINIR3, aparelho fora do ar e o botão "Adicionar ao Home Assistant" do Studio contra a API REST real.
 
 ## 9. Solução de problemas
 

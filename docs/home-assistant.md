@@ -57,6 +57,8 @@ O desenho mostra um módulo de rack com o botão de energia aceso, o sinal Wi-Fi
 
 ## Configuração
 
+- **Pelo Sonoff DIY Studio:** na página **Home Assistant** do Studio, informe o endereço do Home Assistant e um token de acesso de longa duração (perfil → Segurança, usuário administrador). Depois use **Adicionar todos** ou o botão de cada aparelho. O Studio faz o mesmo que o formulário abaixo, com IP, porta e ID já preenchidos.
+
 - **Automática:** em **Configurações → Dispositivos e serviços**, o Sonoff aparece como "Descoberto". Clique em **Configurar**.
 - **Manual:** em **Adicionar integração → Sonoff DIY (local)**, informe o IP, a porta (8081) e, se o firmware exigir, o ID do aparelho (10 caracteres).
 

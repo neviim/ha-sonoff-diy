@@ -36,4 +36,9 @@ export const api = {
   andamento: (tid) => chamar("GET", `/api/configuracoes/${tid}`),
   cancelar: (tid) => chamar("POST", `/api/configuracoes/${tid}/cancelar`),
   historico: () => chamar("GET", "/api/configuracoes"),
+  ha: () => chamar("GET", "/api/home-assistant"),
+  haSalvar: (url, token) => chamar("POST", "/api/home-assistant", { url, token }),
+  haApagar: () => chamar("DELETE", "/api/home-assistant"),
+  haTestar: () => chamar("POST", "/api/home-assistant/testar", {}),
+  haAdicionar: (ids) => chamar("POST", "/api/home-assistant/adicionar", ids ? { ids } : {}),
 };
