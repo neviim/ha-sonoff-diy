@@ -43,7 +43,7 @@ Uma subpasta (por exemplo `projeto/ha-sonoff-diy/custom_components/`) **não fun
 - Repositório **público** (o HACS não instala repositórios privados).
 - Preencha a **descrição** e os **tópicos** do repositório (ex.: `home-assistant`, `hacs`, `sonoff`, `hacs-integration`) e deixe **Issues** ativado: a validação do HACS confere esses itens.
 - Crie uma **release** (ex.: `v1.0.0`, igual ao `version` do `manifest.json`). O HACS mostra as versões pelas releases e avisa quando há atualização. A cada versão nova, aumente o `version` e crie outra release.
-- O fluxo `.github/workflows/validar.yml` roda a validação oficial do HACS e o `hassfest` a cada envio. A verificação de marca (`brands`, o ícone no repositório `home-assistant/brands`) está desligada, porque só é exigida para entrar na lista padrão do HACS.
+- O fluxo `.github/workflows/validar.yml` roda a validação oficial do HACS e o `hassfest` a cada envio. A verificação de marca (`brands`) está desligada no fluxo: ela vem do tempo em que o ícone precisava estar no repositório `home-assistant/brands`, e hoje o ícone fica na própria integração (`brand/`).
 
 ## Instalação manual
 
@@ -51,7 +51,7 @@ Copie `custom_components/sonoff_diy/` para `/config/custom_components/sonoff_diy
 
 ## Ícone
 
-O ícone fica em `custom_components/sonoff_diy/brand/` (`icon.png` 256×256 e `icon@2x.png` 512×512, PNG com fundo transparente). As versões recentes do Home Assistant leem essa pasta direto da integração; o suporte foi confirmado no 2026.10. Em versões antigas aparece o ícone genérico. O desenho original está em `docs/marca/icone.svg`.
+O ícone fica em `custom_components/sonoff_diy/brand/` (`icon.png` 256×256 e `icon@2x.png` 512×512, PNG com fundo transparente). Desde o Home Assistant 2026.3.0, integrações personalizadas trazem o próprio ícone nessa pasta; em versões anteriores aparece o ícone genérico. O repositório `home-assistant/brands` **não aceita mais** ícones de integrações personalizadas (a pasta `custom_integrations` de lá é legada), então não há envio a fazer: o ícone vai junto com cada release. Para a loja (Marketplace), o site de marcas lê o ícone direto da última release do repositório ([anúncio](https://contributors.home-assistant.io/blog/2026/02/24/brands-proxy-api/)). O desenho original está em `docs/marca/icone.svg`.
 
 O desenho mostra um módulo de rack com o botão de energia aceso, o sinal Wi-Fi local, o LED de online e a trilha on/off do relé, os mesmos elementos do Sonoff DIY Studio.
 
