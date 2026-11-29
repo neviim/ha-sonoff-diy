@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - run: uv venv --python 3.14 .venv-ha
       - run: uv pip install --python .venv-ha/bin/python -r requirements-ha-test.txt
       - run: .venv-ha/bin/python -m pytest -c tests_ha/pytest.ini --rootdir . tests_ha -q
