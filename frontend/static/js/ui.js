@@ -71,7 +71,7 @@ export function vu(rssi, segmentos = 12, grande = false) {
     const altura = 30 + 70 * frac;
     barras += `<i class="${i < nivel ? "on " + cor : ""}" style="height:${altura}%"></i>`;
   }
-  return `<div class="vu ${grande ? "grande" : ""}" role="img" aria-label="sinal ${rssi ?? "sem leitura"} dBm">${barras}</div>`;
+  return `<div class="vu ${grande ? "grande" : ""}" role="img" aria-label="sinal ${esc(rssi ?? "sem leitura")} dBm">${barras}</div>`;
 }
 
 /** Osciloscópio com o histórico do sinal (leituras: [{rssi, criado_em}]). */

@@ -117,7 +117,10 @@ class Cliente:
     def req(self, metodo, caminho, corpo=None, cabecalhos=None, bruto=False):
         dados = json.dumps(corpo).encode() if corpo is not None else None
         h = {"Content-Type": "application/json"} if corpo is not None else {}
+        if metodo != "GET":
+            h["X-Studio-Chave"] = self.app.chave          # como a página do Studio faz
         h.update(cabecalhos or {})
+        h = {k: v for k, v in h.items() if v is not None}  # cabecalhos={"X": None} remove um cabeçalho
         r = urllib.request.Request(self.base + caminho, data=dados, headers=h, method=metodo)
         try:
             with urllib.request.urlopen(r, timeout=30) as resp:

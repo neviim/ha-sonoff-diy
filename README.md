@@ -8,7 +8,7 @@ Ferramentas para colocar Sonoff **MINI / MINIR2 / MINIR3** no **modo DIY** ofici
 - **`frontend/`**: **Sonoff DIY Studio**, interface web local para configurar e gerenciar os Sonoff pelo navegador, com banco SQLite. Veja [`frontend/README.md`](frontend/README.md).
 - **`custom_components/sonoff_diy/`**: integração personalizada **Sonoff DIY (local)** para o **Home Assistant**, instalável pelo **HACS**.
 
-> Última atualização desta documentação: 28/11/2026. Versão do script: 1.0. Versão da integração: 1.0.2.
+> Última atualização desta documentação: 28/11/2026. Versão do script: 1.0. Versão da integração: 1.0.3.
 
 ## Instalar no Home Assistant pelo HACS
 
@@ -233,7 +233,7 @@ scripts/testar.sh rapido     # só script + Studio
 .venv/bin/python -m pytest
 ```
 
-Roda **192 testes** (~80 s): 123 do script e da estrutura do repositório, em `tests/`, e 69 do frontend, em `frontend/tests/` (detalhes em [`frontend/README.md`](frontend/README.md#testes)). Os de `tests/`:
+Roda **232 testes** (~95 s): 145 do script e da estrutura do repositório, em `tests/`, e 87 do frontend, em `frontend/tests/` (detalhes em [`frontend/README.md`](frontend/README.md#testes)). Os de `tests/`:
 
 | Arquivo | Cobre |
 |---|---|
@@ -243,6 +243,7 @@ Roda **192 testes** (~80 s): 123 do script e da estrutura do repositório, em `t
 | `test_wifi_mac.py` | Volta do Wi-Fi do Mac (sem voltar à rede ITEAD, senha certa para cada rede, conferência pelo IP) |
 | `test_mysonoff.py` | Inventário: preservação dos campos do usuário, vários aparelhos, JSON com erro |
 | `test_cli.py` | Comandos da linha de comando e códigos de saída |
+| `test_seguranca.py` | Proteções contra aparelhos e páginas maliciosos: ID fora do formato, resposta enorme, bomba de gzip, redirecionamento, formulário desviado, crase no `mysonoff.md`, permissões e links simbólicos |
 | `test_estrutura.py` | Formato aceito pelo HACS (`hacs.json`, `manifest.json`, uma integração em `custom_components/`), arquivos gerados em `data/` e `.gitignore` protegendo segredos e dados pessoais |
 
 **Isolamento:** os testes usam simuladores HTTP no próprio processo e uma pasta temporária. O Wi-Fi do computador (`networksetup`) e o navegador ficam bloqueados. Uma trava falha a execução se algum teste alterar `mysonoff.md`, `.env` ou os arquivos de `data/` e `frontend/data/`.
@@ -259,7 +260,7 @@ uv pip install --python .venv-ha/bin/python -r requirements-ha-test.txt
 .venv-ha/bin/python -m pytest -c tests_ha/pytest.ini --rootdir . tests_ha
 ```
 
-14 testes com um Home Assistant real em memória: configuração manual, descoberta, troca de IP, controle do MINIR2 e do MINIR3, aparelho fora do ar e o botão "Adicionar ao Home Assistant" do Studio contra a API REST real.
+20 testes com um Home Assistant real em memória: configuração manual, descoberta, troca de IP (inclusive tentativas de sequestro por um aparelho falso), ID inválido, resposta enorme, controle do MINIR2 e do MINIR3, aparelho fora do ar e o botão "Adicionar ao Home Assistant" do Studio contra a API REST real.
 
 ## 9. Solução de problemas
 
@@ -287,6 +288,21 @@ uv pip install --python .venv-ha/bin/python -r requirements-ha-test.txt
 - **Não publique** o `.env` em repositórios nem o envie a terceiros. O `.gitignore` já exclui `.env`, `mysonoff.md`, `plan/`, `data/` e `frontend/data/`, que contêm a senha ou dados da sua rede.
 - No macOS, a senha é passada ao `networksetup` como argumento ao trocar de rede, e fica visível por instantes na lista de processos do próprio computador.
 - A API DIY do Sonoff **não tem autenticação**: qualquer aparelho na mesma rede consegue controlá-lo. Por isso vale manter os Sonoff numa rede separada só para automação (rede IoT).
+
+### Proteções contra aparelhos e páginas maliciosos (revisão de 28/11/2026)
+
+| Proteção | Onde |
+|---|---|
+| O ID informado por um aparelho só é aceito no formato oficial (`1000xxxxxx`, 10 caracteres 0-9/a-f). Um aparelho falso não consegue injetar comandos pelo ID | script, Studio, integração |
+| Na configuração pelo modo AP, a senha do Wi-Fi só é enviada ao próprio aparelho. Se a página pedir outro endereço, o envio é recusado | script, Studio |
+| Respostas limitadas a 1 MB (64 KB na integração), descompactação gzip limitada e redirecionamentos ignorados | script, integração |
+| Os IDs conhecidos (que funcionam como senha no firmware 3.7.6+) nunca são enviados a endereços fora da rede local; o mDNS só aceita endereços locais | script |
+| Valores vindos do aparelho não quebram o bloco JSON do `mysonoff.md`, e caracteres de controle são removidos antes de ir para o terminal | script |
+| `data/*`, `mysonoff.md` e os arquivos do Studio são gravados com permissão 600 (só o seu usuário lê), sem seguir links simbólicos | script, Studio |
+| Na descoberta automática, o Home Assistant só troca o IP de um Sonoff já configurado depois de confirmar o mesmo ID no novo endereço | integração |
+| GitHub Actions com ações fixadas por commit, permissão só de leitura e Dependabot para atualizações | repositório |
+
+Limitações que vêm do próprio protocolo da SONOFF: a senha do Wi-Fi trafega sem criptografia até o aparelho (modo AP e comando `wifi`), e uma rede falsa `ITEAD-...` próxima pode se passar pelo Sonoff durante a configuração. A senha também aparece por alguns segundos na lista de processos do Mac, quando o `networksetup` troca de rede. Configure os aparelhos num lugar sem redes estranhas por perto.
 
 ## 11. Notas técnicas: o protocolo
 

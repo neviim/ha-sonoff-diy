@@ -1,5 +1,6 @@
 """API de gerenciamento: estado, cadastro, comandos, edição, monitor e segurança do servidor."""
 
+import json
 from pathlib import Path
 
 import sonoff
@@ -52,7 +53,8 @@ def test_exige_json_nos_comandos(servidor):
     status, _, _ = c.req("POST", "/api/dispositivos", None, {"Content-Type": "text/plain"})
     import urllib.request
     r = urllib.request.Request(c.base + "/api/dispositivos", data=b"ip=1", method="POST",
-                               headers={"Content-Type": "application/x-www-form-urlencoded"})
+                               headers={"Content-Type": "application/x-www-form-urlencoded",
+                                        "X-Studio-Chave": c.app.chave})
     try:
         urllib.request.urlopen(r)
         assert False, "deveria recusar"
@@ -236,3 +238,25 @@ def test_banco_padrao_fica_em_frontend_data():
     import inspect
     fonte = inspect.getsource(server.main)
     assert 'PASTA / "data" / "sonoff.db"' in fonte
+
+
+# ------------------------------------------------------------------ versão publicada
+
+def test_estado_mostra_a_versao_do_manifest(servidor):
+    from backend.servicos import MANIFESTO
+    esperado = json.loads(MANIFESTO.read_text())["version"]
+    _, e, _ = servidor().get("/api/estado")
+    assert e["versao_projeto"] == esperado
+
+
+def test_versao_acompanha_o_manifest_sozinha(tmp_path):
+    from backend.servicos import versao_projeto
+    m = tmp_path / "manifest.json"
+    m.write_text('{"version": "1.0.3"}')
+    assert versao_projeto(m) == "1.0.3"
+    m.write_text('{"version": "1.1.0"}')                  # nova release: sem reiniciar nada
+    assert versao_projeto(m) == "1.1.0"
+    for ruim in ('{"version": "<b>1</b>"}', "{", '{"version": 2}'):
+        m.write_text(ruim)
+        assert versao_projeto(m) is None
+    assert versao_projeto(tmp_path / "nao_existe.json") is None

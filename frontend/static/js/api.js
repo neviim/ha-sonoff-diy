@@ -1,7 +1,11 @@
 // Cliente da API local (/api/*). Toda resposta é JSON; erros viram exceção com a mensagem do servidor.
 
+// chave secreta desta execução do servidor, entregue só dentro da página do Studio
+const CHAVE = document.querySelector('meta[name="studio-chave"]')?.content || "";
+const id_ = (id) => encodeURIComponent(id);
+
 async function chamar(metodo, caminho, corpo) {
-  const opcoes = { method: metodo, headers: {} };
+  const opcoes = { method: metodo, headers: metodo === "GET" ? {} : { "X-Studio-Chave": CHAVE } };
   if (corpo !== undefined) {
     opcoes.headers["Content-Type"] = "application/json";
     opcoes.body = JSON.stringify(corpo);
@@ -21,20 +25,20 @@ async function chamar(metodo, caminho, corpo) {
 export const api = {
   estado: () => chamar("GET", "/api/estado"),
   dispositivos: () => chamar("GET", "/api/dispositivos"),
-  dispositivo: (id) => chamar("GET", `/api/dispositivos/${id}`),
+  dispositivo: (id) => chamar("GET", `/api/dispositivos/${id_(id)}`),
   procurar: () => chamar("POST", "/api/dispositivos/procurar"),
   adicionar: (ip, porta, id) => chamar("POST", "/api/dispositivos", { ip, porta, id }),
-  editar: (id, campos) => chamar("PATCH", `/api/dispositivos/${id}`, campos),
-  remover: (id) => chamar("DELETE", `/api/dispositivos/${id}`),
-  atualizar: (id) => chamar("POST", `/api/dispositivos/${id}/atualizar`),
-  rele: (id, ligar) => chamar("POST", `/api/dispositivos/${id}/rele`, { ligar }),
-  alternar: (id) => chamar("POST", `/api/dispositivos/${id}/rele`, { acao: "alternar" }),
-  inicial: (id, valor) => chamar("POST", `/api/dispositivos/${id}/inicial`, { valor }),
-  trocarWifi: (id, ssid, senha) => chamar("POST", `/api/dispositivos/${id}/wifi`, { ssid, senha }),
+  editar: (id, campos) => chamar("PATCH", `/api/dispositivos/${id_(id)}`, campos),
+  remover: (id) => chamar("DELETE", `/api/dispositivos/${id_(id)}`),
+  atualizar: (id) => chamar("POST", `/api/dispositivos/${id_(id)}/atualizar`),
+  rele: (id, ligar) => chamar("POST", `/api/dispositivos/${id_(id)}/rele`, { ligar }),
+  alternar: (id) => chamar("POST", `/api/dispositivos/${id_(id)}/rele`, { acao: "alternar" }),
+  inicial: (id, valor) => chamar("POST", `/api/dispositivos/${id_(id)}/inicial`, { valor }),
+  trocarWifi: (id, ssid, senha) => chamar("POST", `/api/dispositivos/${id_(id)}/wifi`, { ssid, senha }),
   eventos: () => chamar("GET", "/api/eventos"),
   configurar: (dados) => chamar("POST", "/api/configuracoes", dados),
-  andamento: (tid) => chamar("GET", `/api/configuracoes/${tid}`),
-  cancelar: (tid) => chamar("POST", `/api/configuracoes/${tid}/cancelar`),
+  andamento: (tid) => chamar("GET", `/api/configuracoes/${id_(tid)}`),
+  cancelar: (tid) => chamar("POST", `/api/configuracoes/${id_(tid)}/cancelar`),
   historico: () => chamar("GET", "/api/configuracoes"),
   ha: () => chamar("GET", "/api/home-assistant"),
   haSalvar: (url, token) => chamar("POST", "/api/home-assistant", { url, token }),

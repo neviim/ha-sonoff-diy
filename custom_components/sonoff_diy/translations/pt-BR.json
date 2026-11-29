@@ -20,13 +20,15 @@
       "cannot_connect": "Sem resposta do aparelho. Confira o IP e se ele está na mesma rede.",
       "device_id_required": "O aparelho respondeu, mas exige o ID. Preencha o campo ID do aparelho.",
       "ewelink_mode": "O aparelho está em modo eWeLink (criptografado), não em modo DIY.",
-      "not_sonoff": "O endereço respondeu, mas não como um Sonoff em modo DIY."
+      "not_sonoff": "O endereço respondeu, mas não como um Sonoff em modo DIY.",
+      "invalid_device_id": "O ID do aparelho tem 10 caracteres, de 0-9 e a-f (ex.: 1000a1b2c3)."
     },
     "abort": {
       "already_configured": "Este aparelho já está configurado.",
       "cannot_connect": "Sem resposta do aparelho.",
       "ewelink_mode": "O aparelho está em modo eWeLink (criptografado), não em modo DIY.",
-      "not_sonoff": "Não é um Sonoff em modo DIY."
+      "not_sonoff": "Não é um Sonoff em modo DIY.",
+      "device_id_mismatch": "Um aparelho da rede anunciou o ID deste Sonoff, mas não o confirmou no novo endereço. A configuração não foi alterada."
     }
   },
   "entity": {

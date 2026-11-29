@@ -77,8 +77,12 @@ class ConfigHA:
 
     def salvar(self, url: str, token: str | None) -> dict:
         atual = self.ler()
-        novo = {"url": normalizar_url(url), "token": (token or "").strip() or atual.get("token") or "",
-                "salvo_em": time.time()}
+        url = normalizar_url(url)
+        token = (token or "").strip()
+        if not token and atual.get("token") and url != atual.get("url"):
+            # o token salvo só vai para o endereço onde foi configurado: mudou o endereço, informe de novo
+            raise ErroHA("ao mudar o endereço do Home Assistant, informe o token novamente")
+        novo = {"url": url, "token": token or atual.get("token") or "", "salvo_em": time.time()}
         if not novo["token"]:
             raise ErroHA("informe o token de acesso de longa duração")
         if any(c.isspace() for c in novo["token"]) or len(novo["token"]) < 20:

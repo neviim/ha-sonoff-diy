@@ -33,10 +33,10 @@ Protocolo oficial: https://help.sonoff.tech/docs/DIY-MODE-API-PROTOCOL
 
 import argparse
 import getpass
-import gzip
 import http.client
 import ipaddress
 import json
+import os
 import platform
 import re
 import socket
@@ -48,6 +48,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
@@ -204,7 +205,64 @@ def perguntar_senha(texto):
         raise KeyboardInterrupt from None
 
 
-_SEM_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+class _SemRedirecionamento(urllib.request.HTTPRedirectHandler):
+    """Não segue redirecionamentos: o Sonoff nunca redireciona, e um aparelho falso poderia
+    usar isso para mandar o script a outro endereço."""
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_SEM_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SemRedirecionamento())
+LIMITE_RESPOSTA = 1024 * 1024           # 1 MB: a página do modo AP tem poucos KB; a API DIY, menos de 1 KB
+LIMITE_DESCOMPACTADO = 4 * 1024 * 1024  # proteção contra "bomba" de gzip
+RE_ID_APARELHO = re.compile(r"^[0-9a-f]{10}$")
+_CONTROLE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
+def limpo(texto):
+    """Texto vindo de um aparelho, sem caracteres de controle (evita códigos de escape no terminal)."""
+    return _CONTROLE.sub("", str(texto))
+
+
+def id_valido(texto):
+    return bool(RE_ID_APARELHO.match(str(texto or "")))
+
+
+def endereco_local(ip):
+    """IP de rede local (privado/link-local). Endereços públicos nunca recebem os IDs conhecidos."""
+    try:
+        end = ipaddress.ip_address(str(ip))
+    except ValueError:
+        return False
+    return end.is_private or end.is_link_local
+
+
+def gravar_privado(caminho, conteudo):
+    """Grava com permissão 600 (só o seu usuário lê) e troca o arquivo de uma vez.
+    Se o destino for um link simbólico, ele é substituído por um arquivo comum, sem seguir o link."""
+    caminho = Path(caminho)
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    dados = conteudo.encode("utf-8") if isinstance(conteudo, str) else conteudo
+    temporario = caminho.with_name(f".{caminho.name}.{os.getpid()}.tmp")
+    fd = os.open(temporario, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(dados)
+        os.chmod(temporario, 0o600)
+        os.replace(temporario, caminho)
+    except BaseException:
+        try:
+            os.unlink(temporario)
+        except OSError:
+            pass
+        raise
+
+
+def _ler_limitado(resp):
+    bruto = resp.read(LIMITE_RESPOSTA + 1)
+    if len(bruto) > LIMITE_RESPOSTA:
+        raise OSError("resposta grande demais para um Sonoff")
+    return bruto
 
 
 def requisicao_http(metodo, url, corpo=None, tipo="application/json", timeout=5.0, navegador=False):
@@ -217,10 +275,10 @@ def requisicao_http(metodo, url, corpo=None, tipo="application/json", timeout=5.
     req = urllib.request.Request(url, data=dados, headers=cabecalhos, method=metodo)
     try:
         with _SEM_PROXY.open(req, timeout=timeout) as resp:
-            return resp.status, _descompactar(resp.read())
+            return resp.status, _descompactar(_ler_limitado(resp))
     except urllib.error.HTTPError as e:
         try:
-            return e.code, e.read() or b""
+            return e.code, e.read(LIMITE_RESPOSTA) or b""
         except Exception:
             return e.code, b""
     except http.client.HTTPException as e:
@@ -231,8 +289,12 @@ def _descompactar(bruto):
     """A página do modo AP vem em gzip (o navegador descompacta sozinho; o urllib não)."""
     if bruto[:2] == b"\x1f\x8b":
         try:
-            return gzip.decompress(bruto)
-        except (OSError, EOFError):
+            d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+            saida = d.decompress(bruto, LIMITE_DESCOMPACTADO)
+            if d.unconsumed_tail:
+                raise OSError("página compactada grande demais")
+            return saida
+        except zlib.error:
             pass
     return bruto
 
@@ -367,9 +429,7 @@ def salvar_dispositivo(deviceid, **campos):
     registro.update({k: v for k, v in campos.items() if v not in (None, "")})
     registro["visto_em"] = time.strftime("%d/%m/%Y %H:%M")
     try:
-        Path(ARQUIVO_DADOS).parent.mkdir(parents=True, exist_ok=True)
-        with open(ARQUIVO_DADOS, "w", encoding="utf-8") as f:
-            json.dump(dados, f, ensure_ascii=False, indent=2)
+        gravar_privado(ARQUIVO_DADOS, json.dumps(dados, ensure_ascii=False, indent=2))
     except OSError:
         pass
 
@@ -383,7 +443,7 @@ def ids_conhecidos(ip=None):
 
 # ---- inventário mysonoff.md (bloco ```json com a lista "dispositivos")
 
-RE_BLOCO_JSON = re.compile(r"(```json\s*\n)(.*?)(\n?```)", re.S)
+RE_BLOCO_JSON = re.compile(r"(```json[ \t]*\n)(.*?)(\n```[ \t]*$)", re.S | re.M)
 CAMPOS_DO_USUARIO = "apelido, local, observacoes, mac, ip_reservado_no_roteador, home_assistant.adicionado"
 
 MODELO_MYSONOFF = """# Meus Sonoff
@@ -502,11 +562,12 @@ def atualizar_mysonoff(sonoff, arquivo=None):
     ordem = ["atualizado_em", "rede_padrao", "dispositivos"]
     dados = {**{k: dados[k] for k in ordem if k in dados}, **{k: v for k, v in dados.items() if k not in ordem}}
 
-    novo_json = json.dumps(dados, ensure_ascii=False, indent=2)
+    # crase escapada (\u0060): um valor vindo do aparelho nunca fecha o bloco ```json
+    novo_json = json.dumps(dados, ensure_ascii=False, indent=2).replace("`", "\\u0060")
     texto = texto[:bloco.start(2)] + novo_json + texto[bloco.end(2):]
     texto = re.sub(r"(\*\*Data-base dos dados:\*\*\s*).*", lambda m: m.group(1) + agora, texto, count=1)
     try:
-        arquivo.write_text(texto, encoding="utf-8")
+        gravar_privado(arquivo, texto)
         return True
     except OSError:
         return False
@@ -576,7 +637,7 @@ class SonoffDIY:
             self._ultima = time.monotonic()
         try:
             resposta = json.loads(bruto.decode("utf-8", "replace"))
-        except ValueError:
+        except (ValueError, RecursionError):
             resposta = None
         if not isinstance(resposta, dict) or not ("error" in resposta or "seq" in resposta):
             raise ErroSonoff(f"{self.ip}:{self.porta} respondeu, mas não como um Sonoff (HTTP {status})",
@@ -592,7 +653,7 @@ class SonoffDIY:
         if isinstance(dados_resp, str):        # o firmware 3.3.0 devolve "data" como texto JSON
             try:
                 dados_resp = json.loads(dados_resp)
-            except ValueError:
+            except (ValueError, RecursionError):
                 dados_resp = {}
         return dados_resp if isinstance(dados_resp, dict) else {}
 
@@ -600,7 +661,11 @@ class SonoffDIY:
     def obter_info(self, timeout=5.0):
         self.info = self.chamar("info", timeout=timeout)
         if self.info.get("deviceid"):
-            self.deviceid = str(self.info["deviceid"]).lower()
+            informado = str(self.info["deviceid"]).lower()
+            if not id_valido(informado):       # o ID vai para comandos, URLs e arquivos: só o formato oficial
+                raise ErroSonoff(f"{self.ip}:{self.porta} informou um ID fora do formato do Sonoff",
+                                 parece_sonoff=False)
+            self.deviceid = informado
         return self.info
 
     @property
@@ -669,6 +734,8 @@ class SonoffDIY:
 def conectar(ip, porta=PORTA_DIY, deviceid=None, timeout=5.0):
     """Abre a conversa com o Sonoff, testando IDs conhecidos quando o firmware exige (3.7.6+)."""
     do_ip, outros = ids_conhecidos(ip)
+    if not endereco_local(ip):     # IDs funcionam como senha no firmware 3.7.6+: nunca para fora da rede local
+        outros = []
     candidatos = []
     for cand in [deviceid, *do_ip, "", *outros]:
         if cand is None:
@@ -797,18 +864,19 @@ def _interpretar_mdns(pacotes):
         t = txt.get(inst, {})
         host, porta = srv.get(inst, (None, PORTA_DIY))
         ip = enderecos.get(host) or origem.get(inst)
-        if not ip:
+        if not ip or not endereco_local(ip):
             continue
         bruto = "".join(t.get(f"data{i}", "") for i in range(1, 5))
         try:
             dados = json.loads(bruto) if bruto else {}
-        except ValueError:
+        except (ValueError, RecursionError):
             dados = {}
         achado = re.search(r"ewelink_([0-9a-f]{10})", inst)
         aparelhos.append({
             "ip": ip,
             "porta": porta or PORTA_DIY,
-            "deviceid": (t.get("id") or (achado.group(1) if achado else "")).lower(),
+            "deviceid": (lambda i: i if id_valido(i) else "")(
+                str(t.get("id") or (achado.group(1) if achado else "")).lower()),
             "tipo": t.get("type", ""),
             "criptografado": t.get("encrypt", "").lower() == "true",
             "dados_txt": dados if isinstance(dados, dict) else {},
@@ -939,8 +1007,8 @@ def imprimir_resultados(resultados):
         sinal = s.info.get("signalStrength", s.info.get("rssi"))
         print(f"\n  [{n}] Sonoff {s.deviceid or '(ID não informado)'} em {s.ip}:{s.porta}"
               f"  - modo DIY, achado por {r['origem']}")
-        print(f"      Estado: {estado} | Firmware {s.info.get('fwVersion', '?')} | "
-              f"Wi-Fi: {s.info.get('ssid', '?')} | Sinal: {qualidade_sinal(sinal)}")
+        print(f"      Estado: {limpo(estado)} | Firmware {limpo(s.info.get('fwVersion', '?'))} | "
+              f"Wi-Fi: {limpo(s.info.get('ssid', '?'))} | Sinal: {limpo(qualidade_sinal(sinal))}")
     for r in resultados:
         local = f"{r['ip']}:{r.get('porta', PORTA_DIY)}"
         if r["situacao"] == "ewelink":
@@ -1047,6 +1115,11 @@ def enviar_formulario(ip_ap, ssid, senha, html=None):
         if not (nome_ssid and nome_senha):
             continue
         destino = urllib.parse.urljoin(base, form["action"] or base)
+        alvo, origem = urllib.parse.urlsplit(destino), urllib.parse.urlsplit(base)
+        if alvo.scheme != "http" or alvo.netloc.lower() != origem.netloc.lower():
+            # a senha do Wi-Fi só vai para o próprio aparelho, nunca para outro endereço indicado pela página
+            aviso(f"a página pediu para enviar a senha a outro endereço ({limpo(alvo.netloc) or '?'}); recusei.")
+            return None
         corpo = urllib.parse.urlencode(campos)
         try:
             if form["method"] == "post":
@@ -1083,8 +1156,7 @@ def sonda_ap(ip_ap):
 def guardar_pagina_ap(html):
     """Guarda a página do modo AP para análise (ela não contém a senha)."""
     try:
-        ARQUIVO_PAGINA_AP.parent.mkdir(parents=True, exist_ok=True)
-        ARQUIVO_PAGINA_AP.write_bytes(html or b"")
+        gravar_privado(ARQUIVO_PAGINA_AP, html or b"")
         return ARQUIVO_PAGINA_AP
     except OSError:
         return None
@@ -1238,8 +1310,8 @@ def mostrar_dispositivo(s):
     print(f"    Estado agora .......... {ESTADO.get(estado, estado or '?')}")
     print(f"    Ao voltar a energia ... {INICIAL.get(inicial, inicial or '?')}")
     print(f"    Modelo / protocolo .... {s.modelo()}")
-    print(f"    Firmware .............. {s.info.get('fwVersion', '?')}")
-    print(f"    Rede Wi-Fi ............ {s.info.get('ssid', '?')}")
+    print(f"    Firmware .............. {limpo(s.info.get('fwVersion', '?'))}")
+    print(f"    Rede Wi-Fi ............ {limpo(s.info.get('ssid', '?'))}")
     print(f"    Sinal ................. {qualidade_sinal(s.sinal())}")
 
 

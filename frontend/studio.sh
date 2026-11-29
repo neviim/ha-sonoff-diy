@@ -32,18 +32,23 @@ ok()    { echo "  $(cor '32' '●') $*"; }
 aviso() { echo "  $(cor '33' '●') $*"; }
 erro()  { echo "  $(cor '31' '●') $*" >&2; }
 
+# processo é mesmo o servidor do Studio: um python rodando ESTE frontend/server.py
+e_studio() {
+  ps -p "$1" -o command= 2>/dev/null | grep -Eiq "python[0-9.]*[^ ]* .*${PASTA}/server\.py( |$)"
+}
+
 # PID gravado, mas só se o processo ainda existir e for mesmo o server.py
 pid_atual() {
   [ -f "$PIDFILE" ] || return 1
   local pid; pid="$(cat "$PIDFILE" 2>/dev/null)"
-  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && ps -p "$pid" -o command= | grep -q "frontend/server.py" || return 1
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && e_studio "$pid" || return 1
   echo "$pid"
 }
 
 # processos server.py ouvindo na porta (pega também os iniciados fora deste script)
 pids_na_porta() {
   lsof -nP -iTCP:"$PORTA" -sTCP:LISTEN -t 2>/dev/null | while read -r p; do
-    ps -p "$p" -o command= | grep -q "frontend/server.py" && echo "$p"
+    e_studio "$p" && echo "$p"
   done
 }
 

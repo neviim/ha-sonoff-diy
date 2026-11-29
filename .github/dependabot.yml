@@ -1,0 +1,7 @@
+# Mantém as ações do GitHub (fixadas por commit) atualizadas com pull requests semanais.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

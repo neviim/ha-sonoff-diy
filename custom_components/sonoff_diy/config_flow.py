@@ -12,7 +12,13 @@ from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from .api import SonoffDiyClient, SonoffDiyConnectionError, SonoffDiyEncryptedError, SonoffDiyError
+from .api import (
+    SonoffDiyClient,
+    SonoffDiyConnectionError,
+    SonoffDiyEncryptedError,
+    SonoffDiyError,
+    device_id_valido,
+)
 from .const import CONF_DEVICE_ID, DEFAULT_PORT, DOMAIN
 
 RE_ID_NOME = re.compile(r"ewelink_([0-9a-f]{10})", re.I)
@@ -28,6 +34,8 @@ class SonoffDiyConfigFlow(ConfigFlow, domain=DOMAIN):
         """Lê /zeroconf/info. Devolve o ID do aparelho ou levanta SonoffDiyError."""
         client = SonoffDiyClient(async_get_clientsession(self.hass), host, port, device_id)
         estado = await client.get_info()
+        if device_id and estado.device_id and estado.device_id != device_id.lower():
+            raise SonoffDiyError("o aparelho respondeu com outro ID")
         return estado.device_id or device_id.lower()
 
     # ---- manual
@@ -37,6 +45,11 @@ class SonoffDiyConfigFlow(ConfigFlow, domain=DOMAIN):
             host = user_input[CONF_HOST].strip()
             port = int(user_input.get(CONF_PORT, DEFAULT_PORT))
             device_id = (user_input.get(CONF_DEVICE_ID) or "").strip().lower()
+            if device_id and not device_id_valido(device_id):
+                erros["base"] = "invalid_device_id"
+            elif not 1 <= port <= 65535:
+                erros["base"] = "cannot_connect"
+        if user_input is not None and not erros:
             try:
                 device_id = await self._validar(host, port, device_id)
             except SonoffDiyConnectionError:
@@ -75,11 +88,23 @@ class SonoffDiyConfigFlow(ConfigFlow, domain=DOMAIN):
         if not device_id:
             achado = RE_ID_NOME.search(discovery_info.name or "")
             device_id = achado.group(1).lower() if achado else ""
-        if not device_id:
+        if not device_id_valido(device_id):
             return self.async_abort(reason="not_sonoff")
 
         host, port = discovery_info.host, discovery_info.port or DEFAULT_PORT
         await self.async_set_unique_id(device_id)
+        # O anúncio mDNS não é autenticado: qualquer aparelho da rede pode dizer que é este Sonoff.
+        # Antes de trocar o IP de um aparelho já configurado, confirma o ID no novo endereço.
+        existente = self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, device_id)
+        if existente and (existente.data.get(CONF_HOST), existente.data.get(CONF_PORT)) != (host, port):
+            try:
+                estado = await SonoffDiyClient(
+                    async_get_clientsession(self.hass), host, port, device_id
+                ).get_info()
+            except SonoffDiyError:
+                return self.async_abort(reason="device_id_mismatch")
+            if estado.device_id != device_id:
+                return self.async_abort(reason="device_id_mismatch")
         self._abort_if_unique_id_configured(updates={CONF_HOST: host, CONF_PORT: port})
 
         self._descoberto = {CONF_HOST: host, CONF_PORT: port, CONF_DEVICE_ID: device_id}
