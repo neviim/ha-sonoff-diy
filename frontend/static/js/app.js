@@ -52,6 +52,29 @@ async function atualizarStatus() {
   }
 }
 
+// "CONTROLE LOCAL · SEM NUVEM" com o mesmo comprimento de "SONOFF DIY STUDIO": ajusta o espaço entre as letras
+// (e, se ainda assim não couber, o tamanho da fonte), medindo o texto já com a fonte carregada.
+function alinharSubtitulo() {
+  const titulo = $("#marca-nome"), sub = $("#marca-sub");
+  if (!titulo || !sub) return;
+  const espacoFinal = (el) => parseFloat(getComputedStyle(el).letterSpacing) || 0;  // sobra após a última letra
+  sub.style.letterSpacing = "0px";
+  sub.style.fontSize = "";
+  const alvo = titulo.getBoundingClientRect().width - espacoFinal(titulo);
+  const natural = sub.getBoundingClientRect().width;
+  const letras = [...sub.textContent].length;
+  if (!alvo || letras < 2) return;
+  if (natural > alvo) {                                   // não cabe nem sem espaçamento: reduz a fonte
+    const fonte = parseFloat(getComputedStyle(sub).fontSize);
+    sub.style.fontSize = `${(fonte * alvo / natural).toFixed(2)}px`;
+    return;
+  }
+  sub.style.letterSpacing = `${((alvo - natural) / (letras - 1)).toFixed(3)}px`;
+}
+(document.fonts?.ready || Promise.resolve()).then(alinharSubtitulo);
+window.addEventListener("resize", alinharSubtitulo);
+alinharSubtitulo();
+
 window.addEventListener("hashchange", navegar);
 navegar();
 atualizarStatus();

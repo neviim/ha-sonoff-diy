@@ -62,7 +62,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .marca-logo svg { width: 22px; height: 22px; color: var(--ciano); filter: drop-shadow(0 0 6px var(--ciano-brilho)); }
 .marca-nome { font-weight: 800; letter-spacing: 0.22em; font-size: 13px; }
-.marca-sub { font-size: 10.5px; letter-spacing: 0.3em; color: var(--texto-3); text-transform: uppercase; }
+.marca-textos { display: flex; flex-direction: column; }
+.marca-sub { font-size: 10.5px; letter-spacing: 0.3em; color: var(--texto-3); text-transform: uppercase; white-space: nowrap; }
+.marca-nome span, .marca-sub span { display: inline-block; white-space: nowrap; }
 .nav { display: flex; gap: 6px; flex-wrap: wrap; }
 .nav a {
   padding: 8px 14px; border-radius: 9px; color: var(--texto-2); font-size: 13px; font-weight: 600;
@@ -270,13 +272,18 @@ textarea.entrada { resize: vertical; min-height: 74px; }
 .instrucao p { margin: 0; font-size: 13px; color: var(--texto-2); line-height: 1.45; }
 .instrucao b { color: var(--texto); }
 .led-demo { width: 22px; height: 22px; border-radius: 50%; flex: none; background: #1a1f26; box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
-.led-demo.duplo { animation: duasUma 2.2s infinite; }
-.led-demo.rapido { animation: rapido .25s steps(2, start) infinite; }
+/* os dois LEDs usam o mesmo "aceso" (mesma cor, brilho e halo); muda só o ritmo */
+.led-demo { --led-aceso: radial-gradient(circle at 35% 30%, #d6f6ff, var(--ciano) 45%, #11647a); --led-halo: 0 0 14px var(--ciano-brilho); }
+.led-demo.duplo { animation: duasUma 2.2s infinite step-end; }
+.led-demo.rapido { animation: rapido .36s infinite step-end; }
 @keyframes duasUma {
-  0%, 8%, 20%, 28%, 40%, 70% { background: radial-gradient(circle at 35% 30%, #d6f6ff, var(--ciano) 45%, #11647a); box-shadow: 0 0 14px var(--ciano-brilho); }
+  0%, 8%, 20%, 28%, 40%, 70% { background: var(--led-aceso); box-shadow: var(--led-halo); }
   4%, 14%, 24%, 34%, 75%, 100% { background: #1a1f26; box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
 }
-@keyframes rapido { 0% { background: radial-gradient(circle at 35% 30%, #d6f6ff, var(--ciano) 45%, #11647a); box-shadow: 0 0 14px var(--ciano-brilho); } }
+@keyframes rapido {
+  0% { background: var(--led-aceso); box-shadow: var(--led-halo); }
+  50%, 100% { background: #1a1f26; box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
+}
 .segmento { display: grid; grid-template-columns: 1fr 1fr; background: #0c0f13; border: 1px solid #262d37; border-radius: 10px; padding: 3px; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
 .segmento button { border: 0; background: transparent; padding: 9px; border-radius: 8px; cursor: pointer; font-weight: 650; font-size: 12.5px; color: var(--texto-2); }
 .segmento button.ativo { background: linear-gradient(180deg, #2a313c, #1d222a); color: var(--texto); box-shadow: 0 2px 6px rgba(0,0,0,.5), inset 0 1px 0 var(--relevo-claro); }
@@ -441,4 +448,4 @@ textarea.entrada { resize: vertical; min-height: 74px; }
 @media (max-width: 680px) { .ha-lista li { flex-wrap: wrap; } }
 
 /* versão publicada do projeto, ao lado do subtítulo */
-.marca-versao { margin-left: 10px; padding: 1px 7px; border-radius: 99px; border: 1px solid rgba(56,214,255,.35); color: var(--ciano); letter-spacing: .12em; text-transform: none; font: 700 9.5px var(--mono); }
+.marca-versao { align-self: center; padding: 1px 7px; border-radius: 99px; border: 1px solid rgba(56,214,255,.35); color: var(--ciano); letter-spacing: .12em; text-transform: none; font: 700 9.5px var(--mono); }
