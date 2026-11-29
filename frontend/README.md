@@ -2,7 +2,7 @@
 
 Interface web local para **configurar** Sonoff novos e **gerenciar** os já cadastrados, com visual inspirado em plugins de áudio modernos (painéis de rack, LEDs, medidores VU, chave rotativa, display LCD).
 
-> Última atualização: 28/11/2026.
+> Última atualização: 28/11/2026. Testado com o SONOFF MINIR2 (firmwares 3.5.0 e 3.8.0); compatibilidade completa no [README principal](../README.md#modelos-e-firmwares-compatíveis).
 
 ## Como abrir
 

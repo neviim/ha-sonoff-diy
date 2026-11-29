@@ -15,6 +15,12 @@ Integração personalizada que controla Sonoff em **modo DIY** (MINI, MINIR2, MI
 - **Firmware 3.7.6+:** aceita o ID do aparelho, que esses firmwares exigem.
 - Aparelhos em modo eWeLink (criptografados) são ignorados. Para eles, use a integração SonoffLAN.
 
+## Modelos testados
+
+- **SONOFF MINIR2 com firmware 3.5.0 e 3.8.0**, testados com aparelhos reais no Home Assistant 2026.11.0 (28/11/2026).
+- MINIR3: suportado pelo protocolo de 4 canais, testado só com aparelho simulado.
+- Detalhes, incluindo os modelos não atendidos: [Modelos e firmwares compatíveis](../README.md#modelos-e-firmwares-compatíveis).
+
 ## Requisitos
 
 - Home Assistant 2025.2 ou mais recente.

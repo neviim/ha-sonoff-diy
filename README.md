@@ -2,7 +2,9 @@
 
 # Sonoff DIY local
 
-Ferramentas para colocar Sonoff **MINI / MINIR2 / MINIR3** no **modo DIY** oficial da SONOFF e controlá-los pela rede local, **sem eWeLink e sem nuvem**:
+Ferramentas para colocar Sonoff **MINI / MINIR2 / MINIR3** no **modo DIY** oficial da SONOFF e controlá-los pela rede local, **sem eWeLink e sem nuvem**. **Testado com o SONOFF MINIR2, firmwares 3.5.0 e 3.8.0** (veja [Modelos e firmwares compatíveis](#modelos-e-firmwares-compatíveis)).
+
+O projeto tem três partes:
 
 - **`sonoff.py`**: script de linha de comando. Configura o Wi-Fi do aparelho (inclusive de forma automática), encontra, controla e mantém um inventário dos Sonoff.
 - **`frontend/`**: **Sonoff DIY Studio**, interface web local para configurar e gerenciar os Sonoff pelo navegador, com banco SQLite. Veja [`frontend/README.md`](frontend/README.md).
@@ -19,6 +21,37 @@ Ferramentas para colocar Sonoff **MINI / MINIR2 / MINIR3** no **modo DIY** ofici
 5. Se você usa o **Sonoff DIY Studio**, a página **Home Assistant** dele envia todos os aparelhos cadastrados de uma vez (precisa do endereço do Home Assistant e de um token de acesso de longa duração).
 
 Requisitos: Home Assistant 2025.2 ou mais recente, na mesma rede (ou VLAN) dos Sonoff, e o Sonoff já em **modo DIY**. Para colocá-lo nesse modo, use o `sonoff.py` ou o Studio (abaixo). Detalhes da integração: [`docs/home-assistant.md`](docs/home-assistant.md).
+
+## Modelos e firmwares compatíveis
+
+> Data-base: 28/11/2026. Fonte: testes com aparelhos reais deste projeto e a [lista oficial de aparelhos com modo DIY](https://help.sonoff.tech/docs/DIY-MODE-API-PROTOCOL).
+
+### Testado com aparelhos reais
+
+| Modelo | Firmware | O que foi testado |
+|---|---|---|
+| **SONOFF MINIR2** | **3.5.0** | Configuração automática pelo modo AP (`sonoff.py auto`, envio por `/ap_diy`), leitura, ligar/desligar, estado ao voltar a energia, Sonoff DIY Studio, aviso de firmware desatualizado, integração do Home Assistant |
+| **SONOFF MINIR2** | **3.8.0** | Leitura com o ID do aparelho (exigido a partir do 3.7.6), cadastro e controle pelo Sonoff DIY Studio, envio ao Home Assistant pelo Studio, integração do Home Assistant |
+
+Ambiente dos testes reais: macOS (troca automática do Wi-Fi do computador), Python 3.15 e Home Assistant 2026.11.0 com a integração instalada pelo HACS.
+
+### Compatível pelo protocolo, mas não testado com aparelho real
+
+| Modelo | Situação |
+|---|---|
+| SONOFF MINIR3 | Usa o protocolo de 4 canais da API DIY (`switches`/`startups`), que o projeto suporta. Coberto só por testes com aparelho simulado |
+| SONOFF MINI (original, R1) | Mesmo protocolo do MINIR2 (`diy_plug`). Precisa de firmware 3.5.0 ou mais novo; versões antigas usavam um jumper interno para entrar no modo DIY |
+| BASICR3, RFR3 e outros da lista oficial com tipo `diy_plug` | Devem funcionar com o mesmo protocolo, mas não foram testados |
+
+### Não atendidos
+
+| Caso | Motivo |
+|---|---|
+| MINIR4 e MINI Extreme | Não constam na lista oficial de aparelhos com modo DIY |
+| Firmware anterior ao 3.5.0 | Atualize pelo app eWeLink antes de usar o modo DIY |
+| Aparelho em modo eWeLink (criptografado) | Este projeto só fala com o modo DIY. Para o modo eWeLink, use a integração SonoffLAN |
+
+Pela rede, o MINI e o MINIR2 se identificam da mesma forma (`diy_plug`). Por isso o script, o Studio e o Home Assistant mostram o modelo como **"MINI / MINIR2"**.
 
 ---
 
@@ -344,8 +377,8 @@ Comportamento observado no firmware **3.5.0** (MINI/MINIR2), que explica as deci
 
 - A troca automática do Wi-Fi do computador no `auto` existe **só no macOS**. Em Linux e Windows, conecte-se à rede `ITEAD-...` manualmente e rode o `auto` ou o `configurar`.
 - O **MINIR4 / MINIR4M** não consta na lista oficial de aparelhos com modo DIY.
-- Validado com aparelhos reais: MINI/MINIR2 com firmware 3.5.0. MINIR3 e outros firmwares foram validados apenas com simuladores.
-- A integração do Home Assistant foi validada com testes automatizados e leitura do aparelho real, mas ainda não instalada numa instância do Home Assistant.
+- Validado com aparelhos reais: **SONOFF MINIR2 com firmware 3.5.0 e 3.8.0**. MINIR3, MINI original e outros firmwares foram validados apenas com simuladores (veja [Modelos e firmwares compatíveis](#modelos-e-firmwares-compatíveis)).
+- A integração do Home Assistant foi validada com testes automatizados e numa instância real (Home Assistant 2026.11.0, instalada pelo HACS, com os dois MINIR2).
 
 ## Licença
 
