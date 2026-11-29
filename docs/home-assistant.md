@@ -21,6 +21,10 @@ Integração personalizada que controla Sonoff em **modo DIY** (MINI, MINIR2, MI
 - MINIR3: suportado pelo protocolo de 4 canais, testado só com aparelho simulado.
 - Detalhes, incluindo os modelos não atendidos: [Modelos e firmwares compatíveis](../README.md#modelos-e-firmwares-compatíveis).
 
+## Comando de voz (Alexa e Google)
+
+Veja [o módulo Matter](../matter/README.md): uma ponte Matter local expõe os interruptores aos dois assistentes.
+
 ## Requisitos
 
 - Home Assistant 2025.2 ou mais recente.

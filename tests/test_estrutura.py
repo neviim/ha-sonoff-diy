@@ -86,12 +86,14 @@ PROTEGIDOS = [".env", ".env.local", "mysonoff.md", "plan/notas.md", "data/sonoff
               "data/sonoff_ap_pagina.html", "frontend/data/sonoff.db", "frontend/data/studio.log",
               "frontend/data/studio.pid", "frontend/data/sonoff_mini_dispositivos.json", "frontend/data/home_assistant.json",
               "sonoff_mini_dispositivos.json", ".venv/bin/python", ".venv-ha/bin/python",
-              "tests/__pycache__/x.pyc", ".claude/settings.local.json", ".DS_Store"]
+              "tests/__pycache__/x.pyc", ".claude/settings.local.json", ".DS_Store",
+              "matter/.env", "matter/data/credenciais.json"]
 PUBLICOS = ["sonoff.py", "hacs.json", "README.md", ".env.exemplo", ".gitignore",
             "custom_components/sonoff_diy/manifest.json", "custom_components/sonoff_diy/__init__.py",
             "frontend/server.py", "frontend/firmware_referencia.json", "frontend/studio.sh",
             "tests/conftest.py", "tests_ha/test_sonoff_diy.py", "requirements-ha-test.txt",
-            ".github/workflows/validar.yml", "docs/home-assistant.md", "scripts/testar.sh"]
+            ".github/workflows/validar.yml", "docs/home-assistant.md", "scripts/testar.sh",
+            "matter/docker-compose.yml", "matter/.env.exemplo", "matter/README.md", "matter/tests/test_matter.py"]
 
 
 @pytest.fixture(scope="module")

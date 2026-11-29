@@ -10,7 +10,7 @@ O projeto tem três partes:
 - **`frontend/`**: **Sonoff DIY Studio**, interface web local para configurar e gerenciar os Sonoff pelo navegador, com banco SQLite. Veja [`frontend/README.md`](frontend/README.md).
 - **`custom_components/sonoff_diy/`**: integração personalizada **Sonoff DIY (local)** para o **Home Assistant**, instalável pelo **HACS**.
 
-> Última atualização desta documentação: 28/11/2026. Versão do script: 1.0. Versão da integração: 1.0.3.
+> Última atualização desta documentação: 28/11/2026. Versão do script: 1.0. Versão da integração: 1.0.4.
 
 ## Instalar no Home Assistant pelo HACS
 
@@ -18,6 +18,8 @@ O projeto tem três partes:
 2. Repositório: `https://github.com/neviim/ha-sonoff-diy` · Tipo: **Integração** → **Adicionar**.
 3. Procure **Sonoff DIY (local)** no HACS → **Baixar** → **reinicie o Home Assistant**.
 4. Em **Configurações → Dispositivos e serviços**, os Sonoff em modo DIY aparecem como **Descobertos**. Também dá para adicionar pelo IP em **+ Adicionar integração → Sonoff DIY (local)**.
+**Comando de voz (Alexa e Google Home):** veja [`matter/README.md`](matter/README.md). Uma ponte Matter local expõe os Sonoff aos dois assistentes, sem nuvem e sem skill.
+
 5. Se você usa o **Sonoff DIY Studio**, a página **Home Assistant** dele envia todos os aparelhos cadastrados de uma vez (precisa do endereço do Home Assistant e de um token de acesso de longa duração).
 
 Requisitos: Home Assistant 2025.2 ou mais recente, na mesma rede (ou VLAN) dos Sonoff, e o Sonoff já em **modo DIY**. Para colocá-lo nesse modo, use o `sonoff.py` ou o Studio (abaixo). Detalhes da integração: [`docs/home-assistant.md`](docs/home-assistant.md).
@@ -82,6 +84,7 @@ ha-sonoff-diy/                       (raiz do repositório)
 ├── custom_components/sonoff_diy/    integração do Home Assistant
 ├── sonoff.py                        script de linha de comando
 ├── frontend/                        Sonoff DIY Studio (interface web local)
+├── matter/                          módulo Matter: comando de voz pela Alexa e pelo Google (guia, docker-compose, testes)
 │   └── data/                        banco SQLite, log, PID e arquivos gerados pelo Studio  [fora do git]
 ├── data/                            arquivos gerados pelo script                         [fora do git]
 ├── tests/                           testes do script e da estrutura do repositório
@@ -266,7 +269,7 @@ scripts/testar.sh rapido     # só script + Studio
 .venv/bin/python -m pytest
 ```
 
-Roda **232 testes** (~95 s): 145 do script e da estrutura do repositório, em `tests/`, e 87 do frontend, em `frontend/tests/` (detalhes em [`frontend/README.md`](frontend/README.md#testes)). Os de `tests/`:
+Roda **243 testes** (~95 s): 151 do script e da estrutura do repositório, em `tests/`, 87 do frontend, em `frontend/tests/` (detalhes em [`frontend/README.md`](frontend/README.md#testes)), e 5 do módulo Matter, em `matter/tests/`. Os de `tests/`:
 
 | Arquivo | Cobre |
 |---|---|
@@ -293,7 +296,7 @@ uv pip install --python .venv-ha/bin/python -r requirements-ha-test.txt
 .venv-ha/bin/python -m pytest -c tests_ha/pytest.ini --rootdir . tests_ha
 ```
 
-20 testes com um Home Assistant real em memória: configuração manual, descoberta, troca de IP (inclusive tentativas de sequestro por um aparelho falso), ID inválido, resposta enorme, controle do MINIR2 e do MINIR3, aparelho fora do ar e o botão "Adicionar ao Home Assistant" do Studio contra a API REST real.
+26 testes com um Home Assistant real em memória: resposta imediata ao comando (estado confirmado pelo aparelho, releitura em segundo plano, sem acumular tarefas), configuração manual, descoberta, troca de IP (inclusive tentativas de sequestro por um aparelho falso), ID inválido, resposta enorme, controle do MINIR2 e do MINIR3, aparelho fora do ar e o botão "Adicionar ao Home Assistant" do Studio contra a API REST real.
 
 ## 9. Solução de problemas
 

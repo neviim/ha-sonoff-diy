@@ -1,0 +1,33 @@
+# Ponte Matter (Home Assistant Matter Hub, fork RiDDiX) para comando de voz pela Alexa e pelo Google Home.
+# Roda ao lado do Home Assistant (Docker/ZimaOS). Guia completo: matter/README.md
+#
+# Antes de subir: copie .env.exemplo para .env, preencha e restrinja: chmod 600 .env
+services:
+  matter-hub:
+    # versão fixa + digest: a imagem nunca muda por baixo (sem "latest")
+    image: ghcr.io/riddix/home-assistant-matter-hub:2.1.0@sha256:423b77e0467b2a9f1ff21f3c4b4fb0a03aa6a2d0bc47a8d2e3c352ddfed1516b
+    container_name: matter-hub
+    restart: unless-stopped
+    network_mode: host            # obrigatório para o Matter (mDNS + IPv6), como o próprio Home Assistant
+    env_file: .env                # URL do HA, token e login da interface web (nunca versionado)
+    environment:
+      HAMH_LOG_LEVEL: info
+      HAMH_HTTP_PORT: "8482"
+      HAMH_DISABLE_LOG_COLORS: "true"
+      # heap do Node limitado: se algo crescer, a ponte reinicia sozinha em vez de travar o servidor
+      NODE_OPTIONS: --max-old-space-size=320
+      # Se a Alexa não parear e o servidor tiver IPv6 global (GUA) e local (ULA), descomente:
+      # HAMH_MDNS_STRIP_GLOBAL_IPV6: "true"
+    volumes:
+      - ./data:/data              # credenciais do Matter: preservam o pareamento após reiniciar
+    mem_limit: 512m               # Node + matter.js usam ~200-300 MB; teto rígido contra vazamento
+    memswap_limit: 512m           # sem swap: falta de memória reinicia o contêiner em vez de deixar tudo lento
+    cpus: 0.5
+    pids_limit: 200
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"           # log com rotação: nunca enche o disco
+        max-file: "3"

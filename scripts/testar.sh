@@ -7,7 +7,7 @@ RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RAIZ" || exit 1
 falhou=0
 
-echo "== script sonoff.py + frontend (Sonoff DIY Studio)"
+echo "== script sonoff.py + frontend (Sonoff DIY Studio) + módulo Matter"
 PY="$RAIZ/.venv/bin/python"; [ -x "$PY" ] || PY="$(command -v python3)"
 "$PY" -m pytest -q || falhou=1
 

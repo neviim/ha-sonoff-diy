@@ -162,6 +162,19 @@ class SonoffDiyState:
     def multicanal(self) -> bool:
         return isinstance(self.info.get("switches"), list)
 
+    def com_rele(self, ligar: bool) -> SonoffDiyState:
+        """Cópia do estado com o relé (canal 0 no MINIR3) já no valor confirmado pelo aparelho."""
+        info = dict(self.info)
+        valor = "on" if ligar else "off"
+        if self.multicanal:
+            info["switches"] = [
+                {**c, "switch": valor} if isinstance(c, dict) and c.get("outlet") == 0 else c
+                for c in self.info.get("switches") or []
+            ]
+        else:
+            info["switch"] = valor
+        return SonoffDiyState(info)
+
     def _canal0(self, lista: str, chave: str) -> Any:
         for item in self.info.get(lista) or []:
             if isinstance(item, dict) and item.get("outlet") == 0:

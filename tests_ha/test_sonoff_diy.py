@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 import pytest
@@ -202,7 +203,7 @@ async def test_entidades_e_controle(
     await hass.services.async_call("switch", "turn_on", {"entity_id": rele}, blocking=True)
     await hass.async_block_till_done()
     assert hass.states.get(rele).state == "on"
-    assert sonoff.chamadas[-2][0] == ("switches" if multicanal else "switch")
+    assert sonoff.chamadas[-1][0] == ("switches" if multicanal else "switch")  # estado já veio do comando
 
     await hass.services.async_call("switch", "turn_off", {"entity_id": rele}, blocking=True)
     await hass.async_block_till_done()
@@ -282,3 +283,104 @@ def test_valores_estranhos_do_aparelho() -> None:
     e = SonoffDiyState({"deviceid": "x'; rm", "signalStrength": float("nan"), "fwVersion": {"a": 1}, "ssid": 5})
     assert e.device_id == "" and e.rssi is None
     assert isinstance(e.firmware, str) and e.ssid == "5"
+
+
+# ---------------------------------------------------------------- resposta rápida (Alexa/Google via Matter)
+
+async def _rele(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch, multicanal=False):
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.sonoff_diy import const
+
+    monkeypatch.setattr(const, "CONFIRMACAO_APOS", 0.05)
+    sonoff = SonoffFalso(multicanal=multicanal)
+    sonoff.registrar(aioclient_mock)
+    entrada = _entrada()
+    await _iniciar(hass, entrada)
+    rele = er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{DEVID}_relay")
+    return sonoff, entrada, rele
+
+
+@pytest.mark.parametrize("multicanal", [False, True], ids=["MINIR2", "MINIR3"])
+async def test_estado_muda_antes_da_releitura(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch,
+                                              multicanal: bool) -> None:
+    sonoff, entrada, rele = await _rele(hass, aioclient_mock, monkeypatch, multicanal)
+    leituras = sum(1 for c, _ in sonoff.chamadas if c == "info")
+    await hass.services.async_call("switch", "turn_on", {"entity_id": rele}, blocking=True)
+    assert hass.states.get(rele).state == "on"                         # na hora, sem esperar o aparelho
+    assert sum(1 for c, _ in sonoff.chamadas if c == "info") == leituras  # nenhuma leitura ainda
+    if multicanal:
+        assert entrada.runtime_data.data.info["switches"][1]["switch"] == "off"   # só o canal 0
+    await asyncio.sleep(0.6)            # 0,05 s de espera + intervalo mínimo de 0,25 s entre chamadas ao aparelho
+    await hass.async_block_till_done()
+    assert sum(1 for c, _ in sonoff.chamadas if c == "info") == leituras + 1  # confirmou em segundo plano
+    assert hass.states.get(rele).state == "on"
+    assert await hass.config_entries.async_unload(entrada.entry_id)
+
+
+async def test_comando_recusado_nao_muda_o_estado(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
+                                                  monkeypatch) -> None:
+    from homeassistant.exceptions import HomeAssistantError
+
+    sonoff, entrada, rele = await _rele(hass, aioclient_mock, monkeypatch)
+    sonoff.erro = 400
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call("switch", "turn_on", {"entity_id": rele}, blocking=True)
+    assert hass.states.get(rele).state == "off"
+    assert entrada.runtime_data._confirmacao is None
+    assert await hass.config_entries.async_unload(entrada.entry_id)
+
+
+async def test_muitos_comandos_uma_unica_releitura_pendente(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
+                                                            monkeypatch) -> None:
+    sonoff, entrada, rele = await _rele(hass, aioclient_mock, monkeypatch)
+    coord = entrada.runtime_data
+    tarefas = set()
+    for i in range(10):
+        await hass.services.async_call("switch", "turn_on" if i % 2 == 0 else "turn_off", {"entity_id": rele},
+                                       blocking=True)
+        tarefas.add(coord._confirmacao)
+    assert len(tarefas) == 1 and hass.states.get(rele).state == "off"
+    await asyncio.sleep(0.8)
+    await hass.async_block_till_done()
+    assert coord._confirmacao.done() and hass.states.get(rele).state == "off"
+    assert await hass.config_entries.async_unload(entrada.entry_id)
+
+
+async def test_descarregar_cancela_a_releitura(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
+                                               monkeypatch) -> None:
+    from custom_components.sonoff_diy import const
+
+    sonoff, entrada, rele = await _rele(hass, aioclient_mock, monkeypatch)
+    monkeypatch.setattr(const, "CONFIRMACAO_APOS", 30)
+    await hass.services.async_call("switch", "turn_on", {"entity_id": rele}, blocking=True)
+    tarefa = entrada.runtime_data._confirmacao
+    assert tarefa is not None and not tarefa.done()
+    assert await hass.config_entries.async_unload(entrada.entry_id)
+    await asyncio.sleep(0)
+    assert tarefa.cancelled() or tarefa.done()
+
+
+async def test_leitura_antiga_nao_desfaz_comando_novo(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
+                                                      monkeypatch) -> None:
+    """Se um comando chega enquanto a releitura está em andamento, o resultado antigo é descartado."""
+    from custom_components.sonoff_diy.api import SonoffDiyState
+
+    sonoff, entrada, rele = await _rele(hass, aioclient_mock, monkeypatch)
+    coord = entrada.runtime_data
+    leituras = []
+
+    async def leitura_lenta():
+        leituras.append(1)
+        if len(leituras) == 1:            # 1ª releitura: um comando novo chega no meio dela
+            coord._geracao += 1
+            return SonoffDiyState({**sonoff.estado, "switch": "off"})   # valor antigo, que deve ser ignorado
+        return SonoffDiyState({**sonoff.estado, "switch": "on"})
+
+    monkeypatch.setattr(coord.client, "get_info", leitura_lenta)
+    await hass.services.async_call("switch", "turn_on", {"entity_id": rele}, blocking=True)
+    await asyncio.sleep(0.4)
+    await hass.async_block_till_done()
+    assert len(leituras) == 2                                # releu de novo em vez de aplicar a leitura antiga
+    assert hass.states.get(rele).state == "on" and coord._confirmacao.done()
+    assert await hass.config_entries.async_unload(entrada.entry_id)

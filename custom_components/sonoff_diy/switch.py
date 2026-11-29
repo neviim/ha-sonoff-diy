@@ -33,7 +33,7 @@ class SonoffDiyRelay(SonoffDiyEntity, SwitchEntity):
             await self.coordinator.client.set_switch(ligar, self.coordinator.data.multicanal)
         except SonoffDiyError as err:
             raise HomeAssistantError(f"Sonoff: {err}") from err
-        await self.coordinator.async_refresh_after_command()
+        self.coordinator.async_rele_confirmado(ligar)   # estado na hora; releitura em segundo plano
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._definir(True)
