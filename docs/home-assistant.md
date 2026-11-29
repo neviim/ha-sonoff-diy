@@ -11,7 +11,7 @@ Integração personalizada que controla Sonoff em **modo DIY** (MINI, MINIR2, MI
 | Intensidade do sinal | Sensor (diagnóstico) | Sinal Wi-Fi em dBm |
 
 - **Descoberta automática:** o Home Assistant encontra o Sonoff na rede (mDNS `_ewelink._tcp`) e oferece adicioná-lo.
-- **IP que muda:** se o roteador der outro IP ao aparelho, a descoberta corrige a configuração sozinha.
+- **IP que muda:** se o roteador der outro IP ao aparelho, a descoberta corrige a configuração sozinha, **depois de confirmar que o aparelho no novo IP responde com o mesmo ID**. Um aparelho falso que anuncie o ID de outro não consegue sequestrar a configuração.
 - **Firmware 3.7.6+:** aceita o ID do aparelho, que esses firmwares exigem.
 - Aparelhos em modo eWeLink (criptografados) são ignorados. Para eles, use a integração SonoffLAN.
 

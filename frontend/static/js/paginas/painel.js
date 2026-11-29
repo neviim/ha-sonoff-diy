@@ -64,12 +64,12 @@ function modulo(d) {
       ${botaoEnergia(ligado, !d.online)}
       <div style="flex:1;display:flex;flex-direction:column;gap:8px;align-items:flex-end">
         ${vu(d.online ? d.rssi : null)}
-        <span class="vu-legenda">${d.online && d.rssi != null ? `${d.rssi} dBm · ${q.texto}` : "SEM SINAL"}</span>
+        <span class="vu-legenda">${d.online && d.rssi != null ? `${esc(d.rssi)} dBm · ${esc(q.texto)}` : "SEM SINAL"}</span>
       </div>
     </div>
     ${trilhaEstado(d.leituras, d.estado, d.online)}
     <div class="modulo-rodape">
-      <span class="mono mudo" style="font-size:11.5px">${esc(d.ip || "IP desconhecido")}${d.porta && d.porta !== 8081 ? ":" + d.porta : ""}</span>
+      <span class="mono mudo" style="font-size:11.5px">${esc(d.ip || "IP desconhecido")}${d.porta && d.porta !== 8081 ? ":" + esc(d.porta) : ""}</span>
       <span class="mudo" style="font-size:11.5px">${d.online ? "lido " : "último contato "}${relativo(d.ultimo_contato)}</span>
       <a class="btn pequeno" href="#/dispositivo/${esc(d.id)}">Abrir</a>
     </div>
@@ -147,7 +147,7 @@ export async function paginaPainel(alvo) {
             <a class="btn primario" href="#/configurar">${icone.enviar} Configurar novo</a>
             <button class="btn" data-procurar>${icone.busca} Procurar na rede</button>
           </div></div>`;
-    ocupado.forEach((id) => $(`[data-id="${id}"] .energia`)?.classList.add("ocupada"));
+    ocupado.forEach((id) => $(`[data-id="${CSS.escape(id)}"] .energia`)?.classList.add("ocupada"));
     marcarSegmento();
   }
   async function carregar() {

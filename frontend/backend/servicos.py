@@ -5,8 +5,10 @@ Usa o sonoff.py (na pasta acima de frontend/) como núcleo: API DIY, descoberta 
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
+import shlex
 import sys
 import threading
 import time
@@ -23,6 +25,18 @@ from .homeassistant import ConfigHA, ErroHA  # noqa: E402
 from .db import Banco  # noqa: E402
 
 RE_ID = re.compile(r"^[0-9a-f]{10}$")
+MANIFESTO = RAIZ_PROJETO / "custom_components" / "sonoff_diy" / "manifest.json"
+RE_VERSAO = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def versao_projeto(caminho: Path = MANIFESTO) -> str | None:
+    """Versão publicada do projeto: a mesma do manifest.json da integração (fonte das releases).
+    Lida a cada chamada, então muda sozinha quando o arquivo muda."""
+    try:
+        v = json.loads(Path(caminho).read_text(encoding="utf-8")).get("version")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return v if isinstance(v, str) and RE_VERSAO.match(v) else None
 
 
 class ErroServico(Exception):
@@ -51,6 +65,15 @@ def _data_br(texto):
         return time.mktime(time.strptime(str(texto), "%d/%m/%Y %H:%M"))
     except (TypeError, ValueError):
         return None
+
+
+def _numero(valor):
+    """Número de verdade ou None (o mysonoff.md pode ter sido editado à mão)."""
+    return valor if isinstance(valor, (int, float)) and not isinstance(valor, bool) and abs(valor) < 1e6 else None
+
+
+def _porta(valor):
+    return valor if isinstance(valor, int) and not isinstance(valor, bool) and 1 <= valor <= 65535 else None
 
 
 def tecnicos_de(s: "sonoff.SonoffDIY") -> dict:
@@ -90,10 +113,14 @@ class Servicos:
             d["leituras"] = self.banco.leituras(devid)
             d["eventos"] = self.banco.eventos(devid, 30)
             base = f"http://{d['ip']}:{d['porta']}/zeroconf"
+
+            def comando(cmd, dados):       # pronto para colar no terminal: tudo entre aspas seguras
+                corpo = json.dumps({"deviceid": d["id"], "data": dados}, separators=(",", ":"))
+                return f"curl -X POST {shlex.quote(f'{base}/{cmd}')} -d {shlex.quote(corpo)}"
             d["api_local"] = {
-                "info": f'curl -X POST {base}/info -d \'{{"deviceid":"{d["id"]}","data":{{}}}}\'',
-                "ligar": f'curl -X POST {base}/switch -d \'{{"deviceid":"{d["id"]}","data":{{"switch":"on"}}}}\'',
-                "desligar": f'curl -X POST {base}/switch -d \'{{"deviceid":"{d["id"]}","data":{{"switch":"off"}}}}\'',
+                "info": comando("info", {}),
+                "ligar": comando("switch", {"switch": "on"}),
+                "desligar": comando("switch", {"switch": "off"}),
             }
             d["home_assistant"] = {"integracao": "sonoff_diy", "entidade": f"switch.sonoff_{d['id']}"}
         return d
@@ -147,9 +174,10 @@ class Servicos:
         n = 0
         for it in itens:
             devid = str(it.get("id") or "").lower()
-            if not devid or self.banco.obter(devid):
+            if not RE_ID.match(devid) or self.banco.obter(devid):
                 continue
             rede, rele = it.get("rede") or {}, it.get("rele") or {}
+            rede = dict(rede, sinal_dbm=_numero(rede.get("sinal_dbm")), porta_api=_porta(rede.get("porta_api")))
             self.banco.salvar_tecnico(
                 devid, modelo=it.get("modelo"), firmware=it.get("firmware"), ip=rede.get("ip"),
                 porta=rede.get("porta_api") or sonoff.PORTA_DIY, ssid=rede.get("ssid"),
@@ -170,9 +198,21 @@ class Servicos:
         ip = (ip or "").strip()
         if not ip:
             raise ErroServico("informe o IP do aparelho")
-        devid = (devid or "").strip().lower() or None
         try:
-            s = sonoff.conectar(ip, int(porta or self.config.porta_diy), devid, timeout=4)
+            ip = str(ipaddress.ip_address(ip))
+        except ValueError:
+            raise ErroServico("IP inválido: use o formato 192.168.0.50") from None
+        try:
+            porta = int(porta or self.config.porta_diy)
+        except (TypeError, ValueError):
+            porta = 0
+        if not 1 <= porta <= 65535:
+            raise ErroServico("porta inválida (1 a 65535)")
+        devid = (devid or "").strip().lower() or None
+        if devid and not RE_ID.match(devid):
+            raise ErroServico("o ID tem 10 caracteres, de 0-9 e a-f (ex.: 1000a1b2c3)")
+        try:
+            s = sonoff.conectar(ip, porta, devid, timeout=4)
         except sonoff.ErroSonoff as e:
             raise ErroServico(str(e), 502) from None
         return self.registrar_cliente(s, "adicionado manualmente pelo IP")
@@ -356,6 +396,7 @@ class Servicos:
         lista = self.banco.listar()
         return {
             "versao": sonoff.VERSAO,
+            "versao_projeto": versao_projeto(),
             "macos": sonoff.platform.system() == "Darwin",
             "env": {"existe": bool(valores), "ssid": ssid or None, "tem_senha": bool(senha),
                     "sonoff_id": devid or None, "chaves_ssid": list(sonoff.CHAVES_SSID),

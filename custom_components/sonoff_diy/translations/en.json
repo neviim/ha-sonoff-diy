@@ -20,13 +20,15 @@
       "cannot_connect": "No response from the device. Check the IP address and that it is on the same network.",
       "device_id_required": "The device answered but requires its ID. Fill in the Device ID field.",
       "ewelink_mode": "The device is in eWeLink mode (encrypted), not DIY mode.",
-      "not_sonoff": "The address answered, but not like a Sonoff in DIY mode."
+      "not_sonoff": "The address answered, but not like a Sonoff in DIY mode.",
+      "invalid_device_id": "The device ID has 10 characters, 0-9 and a-f (e.g. 1000a1b2c3)."
     },
     "abort": {
       "already_configured": "This device is already configured.",
       "cannot_connect": "No response from the device.",
       "ewelink_mode": "The device is in eWeLink mode (encrypted), not DIY mode.",
-      "not_sonoff": "Not a Sonoff in DIY mode."
+      "not_sonoff": "Not a Sonoff in DIY mode.",
+      "device_id_mismatch": "A device on the network claimed this Sonoff's ID, but did not confirm it at the new address. The configuration was not changed."
     }
   },
   "entity": {

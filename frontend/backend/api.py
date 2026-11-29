@@ -1,14 +1,17 @@
 """Servidor HTTP local: API JSON em /api/* e os arquivos da interface (static/).
 
 Segurança: escuta só em 127.0.0.1; recusa Host diferente de localhost (DNS rebinding);
-comandos exigem JSON e origem local (um site aberto no navegador não consegue chamá-los).
+comandos (POST/PATCH/DELETE) exigem a chave secreta desta execução no cabeçalho X-Studio-Chave
+(ela só é entregue dentro da página do próprio Studio), origem igual à do Studio (com a porta) e JSON.
 """
 
 from __future__ import annotations
 
+import hmac
 import json
 import mimetypes
 import re
+import secrets
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,6 +23,9 @@ from .servicos import ErroServico, Servicos, sonoff
 PASTA_STATIC = Path(__file__).resolve().parent.parent / "static"
 HOSTS_LOCAIS = ("127.0.0.1", "localhost", "[::1]")
 LIMITE_CORPO = 64 * 1024
+MARCA_CHAVE = b"__CHAVE_STUDIO__"
+CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; "
+       "frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'")
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("image/svg+xml", ".svg")
 
@@ -176,6 +182,9 @@ class Aplicacao:
     def __init__(self, servicos: Servicos):
         self.servicos = servicos
         self.provisionador = Provisionador(servicos)
+        # chave nova a cada execução: sem ela, nenhum comando é aceito (outro site, outra porta local
+        # ou outro programa do computador não a conhecem)
+        self.chave = secrets.token_urlsafe(32)
 
 
 def criar_servidor(app: Aplicacao, porta: int = 8765) -> ThreadingHTTPServer:
@@ -204,14 +213,24 @@ def criar_servidor(app: Aplicacao, porta: int = 8765) -> ThreadingHTTPServer:
             self.send_header("Referrer-Policy", "no-referrer")
 
         def _host_local(self):
-            host = (self.headers.get("Host") or "").rsplit(":", 1)[0].lower()
+            host = (self.headers.get("Host") or "").strip().lower()
+            if host.startswith("["):
+                host = host.split("]", 1)[0] + "]"
+            else:
+                host = host.rsplit(":", 1)[0]
             return host in HOSTS_LOCAIS
 
         def _origem_local(self):
             origem = self.headers.get("Origin")
-            if origem is None:                   # curl e chamadas sem navegador
+            if origem is None:                   # chamadas sem navegador (protegidas pela chave)
                 return True
-            return (urlparse(origem).hostname or "").lower() in ("127.0.0.1", "localhost", "::1")
+            porta = self.server.server_address[1]
+            return origem.lower() in {f"http://127.0.0.1:{porta}", f"http://localhost:{porta}",
+                                      f"http://[::1]:{porta}"}
+
+        def _chave_ok(self):
+            recebida = self.headers.get("X-Studio-Chave") or ""
+            return hmac.compare_digest(recebida.encode(), app.chave.encode())
 
         # ---- despacho
         def _api(self, metodo):
@@ -222,7 +241,14 @@ def criar_servidor(app: Aplicacao, porta: int = 8765) -> ThreadingHTTPServer:
             if metodo != "GET":
                 if not self._origem_local():
                     return self._json(403, {"erro": "origem não permitida"})
-                tamanho = int(self.headers.get("Content-Length") or 0)
+                if not self._chave_ok():
+                    return self._json(403, {"erro": "chave do Studio ausente ou inválida (recarregue a página)"})
+                try:
+                    tamanho = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    return self._json(400, {"erro": "Content-Length inválido"})
+                if tamanho < 0:
+                    return self._json(400, {"erro": "Content-Length inválido"})
                 if tamanho > LIMITE_CORPO:
                     return self._json(413, {"erro": "corpo grande demais"})
                 if tamanho:
@@ -255,14 +281,14 @@ def criar_servidor(app: Aplicacao, porta: int = 8765) -> ThreadingHTTPServer:
             if PASTA_STATIC.resolve() not in alvo.parents or not alvo.is_file():
                 alvo = PASTA_STATIC / "index.html"          # rotas da interface (#/...) caem no index
             bruto = alvo.read_bytes()
+            if alvo.name == "index.html":
+                bruto = bruto.replace(MARCA_CHAVE, app.chave.encode())
             self.send_response(200)
             self.send_header("Content-Type", (mimetypes.guess_type(alvo.name)[0] or "application/octet-stream")
                              + ("; charset=utf-8" if alvo.suffix in (".html", ".css", ".js", ".svg") else ""))
             self.send_header("Content-Length", str(len(bruto)))
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Content-Security-Policy",
-                             "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-                             "connect-src 'self'; frame-ancestors 'none'")
+            self.send_header("Cache-Control", "no-store" if alvo.name == "index.html" else "no-cache")
+            self.send_header("Content-Security-Policy", CSP)
             self._cabecalhos_seguranca()
             self.end_headers()
             self.wfile.write(bruto)

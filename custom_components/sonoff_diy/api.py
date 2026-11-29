@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
+import re
 import time
 from typing import Any
 
@@ -16,6 +18,12 @@ import aiohttp
 
 DEFAULT_PORT = 8081
 _INTERVALO_MINIMO = 0.25  # o aparelho pede >= 200 ms entre chamadas
+_LIMITE_RESPOSTA = 64 * 1024  # a resposta do Sonoff tem menos de 1 KB
+RE_DEVICE_ID = re.compile(r"^[0-9a-f]{10}$")
+
+
+def device_id_valido(valor: Any) -> bool:
+    return bool(RE_DEVICE_ID.match(str(valor or "")))
 
 ERROS_DIY = {
     400: "requisição recusada (formato inválido)",
@@ -73,10 +81,12 @@ class SonoffDiyClient:
                 await asyncio.sleep(espera)
             try:
                 async with self._session.post(
-                    url, json=corpo, timeout=aiohttp.ClientTimeout(total=self._timeout)
+                    url, json=corpo, timeout=aiohttp.ClientTimeout(total=self._timeout), allow_redirects=False
                 ) as resp:
-                    bruto = await resp.read()
+                    bruto = await resp.content.read(_LIMITE_RESPOSTA + 1)  # nunca lê uma resposta enorme
                     status = resp.status
+                if len(bruto) > _LIMITE_RESPOSTA:
+                    raise SonoffDiyError(f"{self.host}:{self.port} respondeu algo grande demais para um Sonoff")
             except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as err:
                 raise SonoffDiyConnectionError(
                     f"sem resposta de {self.host}:{self.port} ({err.__class__.__name__})"
@@ -86,7 +96,7 @@ class SonoffDiyClient:
 
         try:
             resposta = json.loads(bruto.decode("utf-8", "replace"))
-        except ValueError:
+        except (ValueError, RecursionError):
             resposta = None
         if not isinstance(resposta, dict) or not ("error" in resposta or "seq" in resposta):
             raise SonoffDiyError(f"{self.host}:{self.port} respondeu, mas não como um Sonoff (HTTP {status})")
@@ -104,14 +114,17 @@ class SonoffDiyClient:
         if isinstance(dados_resp, str):  # firmware 3.3.0 devolve "data" como texto JSON
             try:
                 dados_resp = json.loads(dados_resp)
-            except ValueError:
+            except (ValueError, RecursionError):
                 dados_resp = {}
         return dados_resp if isinstance(dados_resp, dict) else {}
 
     async def get_info(self) -> SonoffDiyState:
         info = await self.call("info")
         if info.get("deviceid"):
-            self.device_id = str(info["deviceid"]).lower()
+            informado = str(info["deviceid"]).lower()
+            if not device_id_valido(informado):
+                raise SonoffDiyError(f"{self.host}:{self.port} informou um ID fora do formato do Sonoff")
+            self.device_id = informado
         return SonoffDiyState(info)
 
     async def set_switch(self, ligar: bool, multicanal: bool) -> None:
@@ -157,7 +170,8 @@ class SonoffDiyState:
 
     @property
     def device_id(self) -> str:
-        return str(self.info.get("deviceid") or "").lower()
+        valor = str(self.info.get("deviceid") or "").lower()
+        return valor if device_id_valido(valor) else ""
 
     @property
     def is_on(self) -> bool | None:
@@ -170,17 +184,19 @@ class SonoffDiyState:
 
     @property
     def firmware(self) -> str | None:
-        return self.info.get("fwVersion")
+        valor = self.info.get("fwVersion")
+        return str(valor)[:32] if valor is not None else None
 
     @property
     def ssid(self) -> str | None:
-        return self.info.get("ssid")
+        valor = self.info.get("ssid")
+        return str(valor)[:64] if valor is not None else None
 
     @property
     def rssi(self) -> int | None:
         for chave in ("signalStrength", "rssi"):
             valor = self.info.get(chave)
-            if isinstance(valor, (int, float)):
+            if isinstance(valor, (int, float)) and not isinstance(valor, bool) and math.isfinite(valor):
                 return int(valor)
         return None
 

@@ -139,7 +139,7 @@ export async function paginaDispositivo(alvo, id) {
           <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
             ${botaoEnergia(ligado, !d.online)}<div class="rotulo">Relé</div></div>
           <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
-            <div class="flex entre"><span class="rotulo">Sinal Wi-Fi</span><span class="vu-legenda">${d.rssi != null ? `${d.rssi} dBm · ${q.texto}` : "sem leitura"}</span></div>
+            <div class="flex entre"><span class="rotulo">Sinal Wi-Fi</span><span class="vu-legenda">${d.rssi != null ? `${esc(d.rssi)} dBm · ${esc(q.texto)}` : "sem leitura"}</span></div>
             <div class="flex" style="gap:16px;align-items:flex-end">${vu(d.online ? d.rssi : null, 16, true)}</div>
             ${osciloscopio(d.leituras)}
           </div>

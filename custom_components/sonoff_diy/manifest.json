@@ -10,7 +10,7 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/neviim/ha-sonoff-diy/issues",
   "requirements": [],
-  "version": "1.0.2",
+  "version": "1.0.3",
   "zeroconf": [
     "_ewelink._tcp.local."
   ]

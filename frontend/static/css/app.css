@@ -439,3 +439,6 @@ textarea.entrada { resize: vertical; min-height: 74px; }
 .ha-msg.verde { color: var(--verde); }
 .ha-msg.ambar { color: var(--ambar); }
 @media (max-width: 680px) { .ha-lista li { flex-wrap: wrap; } }
+
+/* versão publicada do projeto, ao lado do subtítulo */
+.marca-versao { margin-left: 10px; padding: 1px 7px; border-radius: 99px; border: 1px solid rgba(56,214,255,.35); color: var(--ciano); letter-spacing: .12em; text-transform: none; font: 700 9.5px var(--mono); }

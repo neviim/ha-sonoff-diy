@@ -34,6 +34,12 @@ async function atualizarStatus() {
   try {
     const e = await api.estado();
     estadoGlobal.atual = e;
+    const v = $("#versao-projeto");                      // versão vem do manifest.json: muda sozinha
+    if (v) {
+      v.hidden = !e.versao_projeto;
+      v.textContent = e.versao_projeto ? `v${e.versao_projeto}` : "";
+      v.title = e.versao_projeto ? `Sonoff DIY v${e.versao_projeto} · script ${e.versao}` : "";
+    }
     const { total, online } = e.dispositivos;
     $("#status-topo").innerHTML = `
       <span class="status-item" title=".env ${e.env.existe ? "com a rede " + esc(e.env.ssid || "") : "não encontrado"}">

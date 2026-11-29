@@ -35,9 +35,9 @@ class SonoffFalso:
             self.estado = {"switch": "off", "startup": "off"}
         self.estado.update(deviceid=DEVID, fwVersion="3.5.0", ssid="RedeTeste", signalStrength=-54)
 
-    def registrar(self, aioclient_mock: AiohttpClientMocker) -> None:
+    def registrar(self, aioclient_mock: AiohttpClientMocker, base: str = BASE) -> None:
         for cmd in ("info", "switch", "switches", "startup", "startups"):
-            aioclient_mock.post(f"{BASE}/{cmd}", side_effect=self._responder(cmd))
+            aioclient_mock.post(f"{base}/{cmd}", side_effect=self._responder(cmd))
 
     def _responder(self, cmd: str):
         async def responder(method, url, data):
@@ -163,8 +163,8 @@ async def test_descoberta_modo_ewelink_ignorada(hass: HomeAssistant) -> None:
 
 
 async def test_descoberta_atualiza_ip(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
-    """Se o roteador der outro IP ao Sonoff, a descoberta corrige a configuração."""
-    SonoffFalso().registrar(aioclient_mock)
+    """Se o roteador der outro IP ao Sonoff, a descoberta corrige a configuração (depois de confirmar o ID)."""
+    SonoffFalso().registrar(aioclient_mock, f"http://192.168.0.200:{PORT}/zeroconf")
     entrada = _entrada()
     entrada.add_to_hass(hass)
     r = await hass.config_entries.flow.async_init(
@@ -227,3 +227,58 @@ async def test_aparelho_fora_do_ar_tenta_depois(hass: HomeAssistant, aioclient_m
     await hass.config_entries.async_setup(entrada.entry_id)
     await hass.async_block_till_done()
     assert entrada.state is ConfigEntryState.SETUP_RETRY
+
+
+# ---------------------------------------------------------------- segurança
+
+async def test_descoberta_falsa_nao_troca_o_ip(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Um aparelho que anuncia o ID de outro, mas responde com ID diferente, não sequestra a configuração."""
+    impostor = SonoffFalso(exige_id=False)
+    impostor.estado["deviceid"] = "1000ffffff"
+    impostor.registrar(aioclient_mock, f"http://192.168.0.66:{PORT}/zeroconf")
+    entrada = _entrada()
+    entrada.add_to_hass(hass)
+    r = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_ZEROCONF}, data=_descoberta("192.168.0.66")
+    )
+    assert r["type"] is FlowResultType.ABORT and r["reason"] == "device_id_mismatch"
+    assert entrada.data[CONF_HOST] == HOST
+
+
+async def test_descoberta_sem_resposta_nao_troca_o_ip(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    aioclient_mock.post(f"http://192.168.0.67:{PORT}/zeroconf/info", exc=TimeoutError())
+    entrada = _entrada()
+    entrada.add_to_hass(hass)
+    r = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_ZEROCONF}, data=_descoberta("192.168.0.67")
+    )
+    assert r["type"] is FlowResultType.ABORT and r["reason"] == "device_id_mismatch"
+    assert entrada.data[CONF_HOST] == HOST
+
+
+async def test_descoberta_com_id_invalido(hass: HomeAssistant) -> None:
+    r = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_ZEROCONF}, data=_descoberta(id="1000abcdef'$(x)")
+    )
+    assert r["type"] is FlowResultType.ABORT and r["reason"] == "not_sonoff"
+
+
+async def test_fluxo_manual_id_invalido(hass: HomeAssistant) -> None:
+    r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {CONF_HOST: HOST, CONF_DEVICE_ID: "nao-e-id"})
+    assert r["type"] is FlowResultType.FORM and r["errors"] == {"base": "invalid_device_id"}
+
+
+async def test_resposta_enorme_e_recusada(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    aioclient_mock.post(f"{BASE}/info", text='{"error":0,"data":{"x":"' + "a" * 200_000 + '"}}')
+    r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {CONF_HOST: HOST, CONF_DEVICE_ID: DEVID})
+    assert r["errors"] == {"base": "not_sonoff"}
+
+
+def test_valores_estranhos_do_aparelho() -> None:
+    from custom_components.sonoff_diy.api import SonoffDiyState
+
+    e = SonoffDiyState({"deviceid": "x'; rm", "signalStrength": float("nan"), "fwVersion": {"a": 1}, "ssid": 5})
+    assert e.device_id == "" and e.rssi is None
+    assert isinstance(e.firmware, str) and e.ssid == "5"

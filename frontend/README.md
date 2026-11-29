@@ -56,6 +56,9 @@ Não há nada para instalar: só biblioteca padrão do Python (3.9+). A interfac
 
 ## Telas
 
+No topo, ao lado do nome, aparece a **versão publicada do projeto** (ex.: `v1.0.3`). Ela vem do `custom_components/sonoff_diy/manifest.json`, a mesma versão das releases do GitHub e do HACS. O Studio relê esse arquivo a cada 5 s, então a versão se atualiza sozinha quando o projeto ganha uma versão nova (inclusive depois de um `git pull`), sem reiniciar nada.
+
+
 | Tela | O que faz |
 |---|---|
 | **Aparelhos** (`#/`) | Medidores gerais (cadastrados, online, relés ligados, sinal médio) e um card por Sonoff: LED de status, botão de energia, medidor VU do sinal, **trilha do relé** (linha alta = ligado, baixa = desligado) e IP. Cada card é **compacto** (padrão) ou **completo**: o botão ⤢/⤡ no card alterna só aquele card, e o seletor **Compacto / Completo** no topo vale para todos. A escolha fica salva neste navegador. Botões **Procurar na rede**, **Adicionar pelo IP** e **Configurar novo** |
@@ -148,10 +151,13 @@ frontend/
 
 - Escuta **só em 127.0.0.1**: nenhum outro aparelho da rede acessa a interface.
 - Recusa cabeçalho `Host` diferente de `localhost`/`127.0.0.1` (proteção contra *DNS rebinding*).
-- Comandos exigem **JSON** e **origem local**: um site aberto no navegador não consegue disparar ações.
+- **Chave da execução:** a cada início, o servidor gera uma chave secreta e a entrega só dentro da página do Studio. Todo comando (POST/PATCH/DELETE) precisa dela no cabeçalho `X-Studio-Chave`. Outro site, uma página servida em outra porta local ou outro programa do computador não a conhecem. Se aparecer "chave do Studio ausente ou inválida", recarregue a página (o servidor foi reiniciado).
+- Comandos exigem também **origem exatamente igual à do Studio** (com a porta) e **JSON**; `Content-Length` inválido é recusado.
+- Entradas validadas: IP (só endereço IP), porta (1 a 65535) e ID do aparelho (formato `1000xxxxxx`). Os comandos `curl` mostrados na página do aparelho vêm com aspas seguras para colar no terminal.
+- O servidor cria seus arquivos com permissão 600 (`umask 077`).
 - Arquivos servidos só da pasta `static/`; tentativas de ler fora dela são recusadas.
-- Cabeçalhos `Content-Security-Policy`, `X-Frame-Options` e `X-Content-Type-Options`; tudo o que vem dos aparelhos é escapado antes de ir para a tela.
-- **Token do Home Assistant:** fica só em `data/home_assistant.json`, com permissão 600 e fora do git. Nunca volta para a tela nem para o banco ou o histórico (os testes verificam isso). É enviado apenas ao endereço do Home Assistant configurado. Com `http://`, ele trafega sem criptografia na rede local; se o seu Home Assistant tiver `https://`, prefira esse endereço.
+- Cabeçalhos `Content-Security-Policy` (inclusive `form-action`, `base-uri` e `object-src`), `X-Frame-Options` e `X-Content-Type-Options`; tudo o que vem dos aparelhos é escapado antes de ir para a tela.
+- **Token do Home Assistant:** fica só em `data/home_assistant.json`, com permissão 600 e fora do git. Nunca volta para a tela nem para o banco ou o histórico (os testes verificam isso). É enviado apenas ao endereço do Home Assistant configurado; **ao mudar o endereço, o token precisa ser informado de novo** (assim ninguém redireciona o token salvo para outro servidor). Com `http://`, ele trafega sem criptografia na rede local; se o seu Home Assistant tiver `https://`, prefira esse endereço.
 - A senha digitada na tela vai só para o aparelho, fica apenas na memória durante a configuração e é apagada do campo depois do envio.
 
 ## Testes
@@ -161,12 +167,13 @@ frontend/
 .venv/bin/python -m pytest frontend/tests     # só o frontend
 ```
 
-69 testes do frontend sobem o servidor de verdade numa porta livre e usam os mesmos Sonoff simulados dos testes do script. Eles cobrem:
+87 testes do frontend sobem o servidor de verdade numa porta livre e usam os mesmos Sonoff simulados dos testes do script. Eles cobrem:
 - **Configuração:** formato real, formulário, formato desconhecido, cancelamento, uma por vez, ID inválido.
 - **Wi-Fi do Mac:** troca e devolução (simuladas).
 - **Gerenciamento:** cadastro, comandos, edição, remoção, monitor (queda e volta), importação do `mysonoff.md`.
 - **Home Assistant:** conexão, token protegido, envio dos aparelhos e respostas do Home Assistant (já existe, descoberto, erro de rede, token recusado, integração ausente), com um Home Assistant simulado. A mesma lógica também é conferida contra a API REST de um Home Assistant real em `tests_ha/test_studio_api.py`.
 - **Firmware:** comparação de versões, referência por modelo e evento de mudança de versão.
+- **Segurança (revisão de 28/11/2026):** chave da execução, origem com porta, `Content-Length` inválido, Host IPv6, CSP, validação de IP/porta/ID, aparelho com ID falso, comandos `curl` seguros, importação adulterada do `mysonoff.md` e token que não segue para outro endereço (`test_seguranca_studio.py`).
 - **Segurança:** Host, origem, JSON obrigatório, arquivos fora da pasta, senha nunca gravada.
 
 Nenhum teste mexe no Wi-Fi real nem nos arquivos reais; uma trava falha a execução se isso acontecer. O banco real (`data/sonoff.db`) é protegido de outra forma: os testes falham se tentarem abri-lo. Assim o Studio pode continuar rodando durante os testes.

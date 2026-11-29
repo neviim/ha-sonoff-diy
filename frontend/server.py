@@ -13,6 +13,7 @@ O banco fica em frontend/data/sonoff.db.
 from __future__ import annotations
 
 import argparse
+import os
 import signal
 import sys
 import threading
@@ -27,6 +28,7 @@ from backend.servicos import Config, Servicos  # noqa: E402
 
 
 def main(argv=None) -> int:
+    os.umask(0o077)          # banco, log e arquivos gerados: só o seu usuário lê
     p = argparse.ArgumentParser(description="Sonoff DIY Studio (interface web local)")
     p.add_argument("--porta", type=int, default=8765, help="porta local (padrão 8765)")
     p.add_argument("--banco", default=str(PASTA / "data" / "sonoff.db"), help="arquivo SQLite")
